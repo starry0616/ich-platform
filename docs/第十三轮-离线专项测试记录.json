@@ -1,0 +1,185 @@
+[
+  {
+    "no": 1,
+    "question": "你好",
+    "domain": "CHAT",
+    "sourceMode": "NONE",
+    "hit": false,
+    "general": true,
+    "refsCount": 0,
+    "refsTitle": [],
+    "answer": "你好！我是非遗文化传承与互动平台的智能助手。你可以向我询问非遗项目、传承人、非遗资讯与传承活动，也可以在前台浏览对应栏目。"
+  },
+  {
+    "no": 2,
+    "question": "你是谁？",
+    "domain": "CHAT",
+    "sourceMode": "NONE",
+    "hit": false,
+    "general": true,
+    "refsCount": 0,
+    "refsTitle": [],
+    "answer": "我是非遗文化传承与互动平台的智能助手，可以帮你了解平台上的非遗项目、传承人、非遗资讯和传承活动，并引导你进行查询、收藏、点赞、评论、活动报名和个人中心等操作。"
+  },
+  {
+    "no": 3,
+    "question": "你叫什么名字？",
+    "domain": "CHAT",
+    "sourceMode": "NONE",
+    "hit": false,
+    "general": true,
+    "refsCount": 0,
+    "refsTitle": [],
+    "answer": "我是非遗文化传承与互动平台的智能助手，可以帮你了解平台上的非遗项目、传承人、非遗资讯和传承活动，并引导你进行查询、收藏、点赞、评论、活动报名和个人中心等操作。"
+  },
+  {
+    "no": 4,
+    "question": "你可以帮助我做什么？",
+    "domain": "CHAT",
+    "sourceMode": "NONE",
+    "hit": false,
+    "general": true,
+    "refsCount": 0,
+    "refsTitle": [],
+    "answer": "我可以为你提供这些帮助： 1. 介绍平台上的非遗项目、传承人名录、非遗资讯与传承活动； 2. 解答非遗概念、门类、技艺工序等常识；涉及名录批次、项目编号、传承人等具体事实，以平台知识库资料为准； 3. 引导你完成项目 / 传承人查询、收藏、"
+  },
+  {
+    "no": 5,
+    "question": "你能回答哪些类型的问题？",
+    "domain": "CHAT",
+    "sourceMode": "NONE",
+    "hit": false,
+    "general": true,
+    "refsCount": 0,
+    "refsTitle": [],
+    "answer": "我可以为你提供这些帮助： 1. 介绍平台上的非遗项目、传承人名录、非遗资讯与传承活动； 2. 解答非遗概念、门类、技艺工序等常识；涉及名录批次、项目编号、传承人等具体事实，以平台知识库资料为准； 3. 引导你完成项目 / 传承人查询、收藏、"
+  },
+  {
+    "no": 6,
+    "question": "你有什么功能？",
+    "domain": "CHAT",
+    "sourceMode": "NONE",
+    "hit": false,
+    "general": true,
+    "refsCount": 0,
+    "refsTitle": [],
+    "answer": "我可以为你提供这些帮助： 1. 介绍平台上的非遗项目、传承人名录、非遗资讯与传承活动； 2. 解答非遗概念、门类、技艺工序等常识；涉及名录批次、项目编号、传承人等具体事实，以平台知识库资料为准； 3. 引导你完成项目 / 传承人查询、收藏、"
+  },
+  {
+    "no": 7,
+    "question": "这个平台主要有哪些功能？",
+    "domain": "PLATFORM",
+    "sourceMode": "TEMPLATE",
+    "hit": true,
+    "general": false,
+    "refsCount": 3,
+    "refsTitle": [
+      "平台定位与整体功能",
+      "管理员后台功能",
+      "互动与个人中心操作引导"
+    ],
+    "answer": "根据平台非遗知识库的已审核资料，为你整理如下：  [1] 平台定位与整体功能 本平台名为“非遗文化传承与互动平台”，是一个面向公众展示、传播非物质文化遗产，并提供项目、传承人、资讯、活动展示与互动的网站。前台面向所有访客与注册用户，主要栏目"
+  },
+  {
+    "no": 8,
+    "question": "如何查询非遗项目？",
+    "domain": "PLATFORM",
+    "sourceMode": "NONE",
+    "hit": false,
+    "general": false,
+    "refsCount": 0,
+    "refsTitle": [],
+    "answer": "关于本平台的这一问题，暂时没有整理到对应的功能说明。你可以在前台导航栏查看「非遗项目」「传承人」「非遗资讯」「活动」「智能问答」等栏目，或联系平台管理员确认具体功能。"
+  },
+  {
+    "no": 9,
+    "question": "如何收藏项目？",
+    "domain": "PLATFORM",
+    "sourceMode": "NONE",
+    "hit": false,
+    "general": false,
+    "refsCount": 0,
+    "refsTitle": [],
+    "answer": "关于本平台的这一问题，暂时没有整理到对应的功能说明。你可以在前台导航栏查看「非遗项目」「传承人」「非遗资讯」「活动」「智能问答」等栏目，或联系平台管理员确认具体功能。"
+  },
+  {
+    "no": 10,
+    "question": "如何报名活动？",
+    "domain": "PLATFORM",
+    "sourceMode": "TEMPLATE",
+    "hit": true,
+    "general": false,
+    "refsCount": 3,
+    "refsTitle": [
+      "用户角色与权限区别",
+      "互动与个人中心操作引导",
+      "平台定位与整体功能"
+    ],
+    "answer": "根据平台非遗知识库的已审核资料，为你整理如下：  [1] 用户角色与权限区别 平台共三类角色：①普通用户（ROLE_USER）：注册公众，可浏览前台内容，收藏、点赞、评论，报名活动，维护个人资料，查看我的收藏、我的发布、我的报名和消息通知。"
+  },
+  {
+    "no": 11,
+    "question": "什么是非物质文化遗产？",
+    "domain": "KB",
+    "sourceMode": "TEMPLATE",
+    "hit": true,
+    "general": false,
+    "refsCount": 3,
+    "refsTitle": [
+      "非物质文化遗产概述（定义、门类与保护）",
+      "玉溪青花瓷烧制技艺",
+      "花灯戏（玉溪花灯戏）"
+    ],
+    "answer": "根据平台非遗知识库的已审核资料，为你整理如下：  [1] 非物质文化遗产概述（定义、门类与保护） 非物质文化遗产（简称非遗），依据《中华人民共和国非物质文化遗产法》第二条，是指各族人民世代相传并视为其文化遗产组成部分的各种传统文化表现形式，"
+  },
+  {
+    "no": 12,
+    "question": "户撒刀锻制技艺的详细历史是什么？",
+    "domain": "KB",
+    "sourceMode": "NONE",
+    "hit": false,
+    "general": false,
+    "refsCount": 0,
+    "refsTitle": [],
+    "answer": "很抱歉，平台非遗知识库暂未收录与该问题直接相关的可靠资料。你可以尝试换个问法，或浏览「非遗项目」「传承人名录」栏目查找相关信息。"
+  },
+  {
+    "no": 13,
+    "question": "我想了解白族扎染。",
+    "domain": "KB",
+    "sourceMode": "TEMPLATE",
+    "hit": true,
+    "general": false,
+    "refsCount": 2,
+    "refsTitle": [
+      "白族扎染技艺",
+      "段银开（白族扎染技艺代表性传承人）"
+    ],
+    "answer": "根据平台非遗知识库的已审核资料，为你整理如下：  [1] 白族扎染技艺 白族扎染技艺 2006 年列入第一批国家级非物质文化遗产代表性项目名录，项目编号 Ⅷ-26，申报地区为云南省大理市，保护单位为大理市非物质文化遗产保护管理所。扎染古称绞"
+  },
+  {
+    "no": 14,
+    "question": "它主要使用什么材料？",
+    "domain": "KB",
+    "sourceMode": "TEMPLATE",
+    "hit": true,
+    "general": false,
+    "refsCount": 2,
+    "refsTitle": [
+      "白族扎染技艺",
+      "段银开（白族扎染技艺代表性传承人）"
+    ],
+    "answer": "根据平台非遗知识库的已审核资料，为你整理如下：  [1] 白族扎染技艺 白族扎染技艺 2006 年列入第一批国家级非物质文化遗产代表性项目名录，项目编号 Ⅷ-26，申报地区为云南省大理市，保护单位为大理市非物质文化遗产保护管理所。扎染古称绞"
+  },
+  {
+    "no": 15,
+    "question": "谢谢你的帮助。",
+    "domain": "CHAT",
+    "sourceMode": "NONE",
+    "hit": false,
+    "general": true,
+    "refsCount": 0,
+    "refsTitle": [],
+    "answer": "不客气！如果还有其他想了解的非遗项目、传承人、资讯或活动，随时问我。"
+  }
+]

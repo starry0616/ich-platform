@@ -1,0 +1,7 @@
+interface:
+  display_name: "SE Diagram Design"
+  short_description: "Generate UML use cases, GB/T 1526 flowcharts, 3-tier trees, and architecture SVGs"
+  brand_color: "#1E3A8A"
+  default_prompt: "Use $se-diagram-design together with $paper-figures-tables to draw or inspect UML, flowchart, and architecture diagrams for my thesis."
+policy:
+  allow_implicit_invocation: true

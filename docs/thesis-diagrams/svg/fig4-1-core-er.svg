@@ -1,0 +1,181 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1040" viewBox="0 0 1500 1040" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <rect x="0" y="0" width="1500" height="1040" fill="#ffffff"/>
+  <defs>
+    <style>
+      .ent{fill:#f4f7fa;stroke:#3d6488;stroke-width:1.6;}
+      .ent-h{fill:#1f3a5f;}
+      .ent-ht{fill:#fff;font-size:13.5px;font-weight:bold;}
+      .attr{fill:#22303c;font-size:11.5px;}
+      .pk{fill:#2f5d34;font-size:11.5px;font-weight:bold;}
+      .rel{stroke:#6b7d8a;stroke-width:1.6;fill:none;}
+      .rel-d{stroke:#9a8a5a;stroke-width:1.5;fill:none;stroke-dasharray:8 5;}
+      .card{fill:#b3402e;font-size:12.5px;font-weight:bold;}
+      .reln{fill:#3a4750;font-size:12px;}
+      .zone{fill:none;stroke:#c8d4de;stroke-width:1;stroke-dasharray:3 4;}
+      .zone-t{fill:#8a9aa6;font-size:12px;font-weight:bold;}
+      .note{fill:#5a6b78;font-size:11.5px;}
+    </style>
+  </defs>
+
+  <!-- 分区背景 -->
+  <rect class="zone" x="30" y="50" width="250" height="560" rx="10"/>
+  <text class="zone-t" x="46" y="74">认证与传承人</text>
+  <rect class="zone" x="360" y="50" width="640" height="560" rx="10"/>
+  <text class="zone-t" x="376" y="74">非遗资源与内容</text>
+  <rect class="zone" x="360" y="660" width="900" height="300" rx="10"/>
+  <text class="zone-t" x="376" y="684">活动报名 / 互动 / AI</text>
+
+  <!-- ===== 认证区 ===== -->
+  <g>
+    <rect class="ent" x="60" y="96" width="200" height="80" rx="6"/>
+    <rect class="ent-h" x="60" y="96" width="200" height="30" rx="6"/>
+    <text class="ent-ht" x="160" y="116" text-anchor="middle">sys_role 角色</text>
+    <text class="pk" x="74" y="148">PK id</text>
+    <text class="attr" x="74" y="168">role_code: USER/INHERITOR/ADMIN</text>
+  </g>
+  <g>
+    <rect class="ent" x="60" y="238" width="200" height="150" rx="6"/>
+    <rect class="ent-h" x="60" y="238" width="200" height="30" rx="6"/>
+    <text class="ent-ht" x="160" y="258" text-anchor="middle">sys_user 用户</text>
+    <text class="pk" x="74" y="290">PK id</text>
+    <text class="attr" x="74" y="310">username / password(BCrypt)</text>
+    <text class="attr" x="74" y="330">nickname / avatar / phone</text>
+    <text class="attr" x="74" y="350">role_id（逻辑）/ status</text>
+    <text class="attr" x="74" y="372">投稿/报名/互动均记录 user_id</text>
+  </g>
+  <g>
+    <rect class="ent" x="60" y="456" width="200" height="140" rx="6"/>
+    <rect class="ent-h" x="60" y="456" width="200" height="30" rx="6"/>
+    <text class="ent-ht" x="160" y="476" text-anchor="middle">ich_inheritor 传承人</text>
+    <text class="pk" x="74" y="508">PK id</text>
+    <text class="attr" x="74" y="528">user_id（逻辑，认证用户，可空）</text>
+    <text class="attr" x="74" y="548">name / craft / region</text>
+    <text class="attr" x="74" y="568">cert_status 认证状态</text>
+    <text class="attr" x="74" y="588">project_id（代表性项目·冗余）</text>
+  </g>
+
+  <!-- role 1-N user -->
+  <path class="rel" d="M160 176 L160 238"/>
+  <text class="card" x="168" y="196">1</text>
+  <text class="card" x="168" y="228">N</text>
+  <text class="reln" x="184" y="216">分配角色</text>
+
+  <!-- user 1-0..1 inheritor 认证 -->
+  <path class="rel-d" d="M160 388 L160 456"/>
+  <text class="card" x="168" y="408">1</text>
+  <text class="card" x="168" y="448">0..1</text>
+  <text class="reln" x="184" y="430">认证档案</text>
+
+  <!-- ===== 资源内容区 ===== -->
+  <g>
+    <rect class="ent" x="390" y="96" width="220" height="80" rx="6"/>
+    <rect class="ent-h" x="390" y="96" width="220" height="30" rx="6"/>
+    <text class="ent-ht" x="500" y="116" text-anchor="middle">ich_category 非遗类别</text>
+    <text class="pk" x="404" y="148">PK id / parent_id</text>
+    <text class="attr" x="404" y="168">name / sort / status</text>
+  </g>
+  <g>
+    <rect class="ent" x="390" y="238" width="250" height="160" rx="6"/>
+    <rect class="ent-h" x="390" y="238" width="250" height="30" rx="6"/>
+    <text class="ent-ht" x="515" y="258" text-anchor="middle">ich_project 非遗项目</text>
+    <text class="pk" x="404" y="290">PK id</text>
+    <text class="attr" x="404" y="310">category_id（逻辑，可空）</text>
+    <text class="attr" x="404" y="330">name / summary / content</text>
+    <text class="attr" x="404" y="350">inheritor_id（第一传承人·冗余）</text>
+    <text class="attr" x="404" y="370">audit_status / favorite_count / cover</text>
+    <text class="attr" x="404" y="388">browse_count</text>
+  </g>
+  <g>
+    <rect class="ent" x="700" y="258" width="180" height="96" rx="6"/>
+    <rect class="ent-h" x="700" y="258" width="180" height="30" rx="6"/>
+    <text class="ent-ht" x="790" y="278" text-anchor="middle">ich_project_inheritor</text>
+    <text class="pk" x="712" y="308">PK(project_id,</text>
+    <text class="pk" x="712" y="326"> inheritor_id)</text>
+    <text class="attr" x="712" y="346">只读展示关联表</text>
+  </g>
+  <g>
+    <rect class="ent" x="390" y="470" width="250" height="130" rx="6"/>
+    <rect class="ent-h" x="390" y="470" width="250" height="30" rx="6"/>
+    <text class="ent-ht" x="515" y="490" text-anchor="middle">cms_article 文化资讯</text>
+    <text class="pk" x="404" y="522">PK id</text>
+    <text class="attr" x="404" y="542">author_id（逻辑，投稿用户）</text>
+    <text class="attr" x="404" y="562">project_id（逻辑，可空·相关）</text>
+    <text class="attr" x="404" y="582">title / content / audit_status / is_top</text>
+  </g>
+
+  <!-- category 1-N project -->
+  <path class="rel" d="M500 176 L500 238"/>
+  <text class="card" x="508" y="196">1</text>
+  <text class="card" x="508" y="228">N</text>
+  <text class="reln" x="524" y="216">归类</text>
+
+  <!-- project M-N inheritor via table -->
+  <path class="rel" d="M640 306 L700 306"/>
+  <text class="card" x="656" y="298">M</text>
+  <path class="rel" d="M880 306 L260 510"/>
+  <text class="card" x="856" y="298">N</text>
+  <text class="reln" x="330" y="404">项目—传承人经关联表只读展示（无物理外键）</text>
+
+  <!-- project 1-N article (project_id 可空) -->
+  <path class="rel-d" d="M515 398 L515 470"/>
+  <text class="card" x="523" y="418">1</text>
+  <text class="card" x="523" y="462">N</text>
+  <text class="reln" x="538" y="442">相关资讯（可空）</text>
+
+  <!-- ===== 活动/互动/AI 区 ===== -->
+  <g>
+    <rect class="ent" x="390" y="720" width="250" height="150" rx="6"/>
+    <rect class="ent-h" x="390" y="720" width="250" height="30" rx="6"/>
+    <text class="ent-ht" x="515" y="740" text-anchor="middle">ich_activity 非遗活动</text>
+    <text class="pk" x="404" y="772">PK id / version（乐观锁）</text>
+    <text class="attr" x="404" y="792">organizer_id（逻辑）</text>
+    <text class="attr" x="404" y="812">project_id / inheritor_id（可空）</text>
+    <text class="attr" x="404" y="832">name / time / place / quota / signed</text>
+    <text class="attr" x="404" y="852">status(1报名中/2结束/5取消…)</text>
+  </g>
+  <g>
+    <rect class="ent" x="720" y="720" width="230" height="150" rx="6"/>
+    <rect class="ent-h" x="720" y="720" width="230" height="30" rx="6"/>
+    <text class="ent-ht" x="835" y="740" text-anchor="middle">act_signup 活动报名</text>
+    <text class="pk" x="734" y="772">PK id / signup_no UK</text>
+    <text class="attr" x="734" y="792">activity_id（逻辑）/ user_id（逻辑）</text>
+    <text class="attr" x="734" y="812">status(已报名/取消/已核销)</text>
+    <text class="attr" x="734" y="832">checkin_by / checkin_time</text>
+    <text class="attr" x="734" y="852">UK(activity_id,user_id) 防重复</text>
+  </g>
+  <g>
+    <rect class="ent" x="1020" y="720" width="220" height="150" rx="6"/>
+    <rect class="ent-h" x="1020" y="720" width="220" height="30" rx="6"/>
+    <text class="ent-ht" x="1130" y="740" text-anchor="middle">interaction 统一互动表</text>
+    <text class="pk" x="1034" y="772">PK id / user_id（逻辑）</text>
+    <text class="attr" x="1034" y="792">target_type 1项目/2资讯/</text>
+    <text class="attr" x="1046" y="810">3活动/4传承人</text>
+    <text class="attr" x="1034" y="828">target_id（多态）</text>
+    <text class="attr" x="1034" y="846">type 1收藏/2点赞/3评论</text>
+    <text class="attr" x="1034" y="864">parent_id（评论自关联）</text>
+  </g>
+  <g>
+    <rect class="ent" x="390" y="900" width="250" height="0" rx="0"/>
+  </g>
+  <g>
+    <rect class="ent" x="1020" y="900" width="220" height="70" rx="6"/>
+    <rect class="ent-h" x="1020" y="900" width="220" height="28" rx="6"/>
+    <text class="ent-ht" x="1130" y="919" text-anchor="middle">ai_knowledge / ai_chat</text>
+    <text class="attr" x="1034" y="952">知识文档1—N切片(仅存储)；问答记录引用来源，user_id 可空</text>
+  </g>
+
+  <!-- activity 1-N signup -->
+  <path class="rel" d="M640 795 L720 795"/>
+  <text class="card" x="662" y="787">1</text>
+  <text class="card" x="700" y="812">N</text>
+  <text class="reln" x="652" y="832">产生报名</text>
+
+  <!-- project 1-N activity 可空（跨区短虚线，经资源区到底部） -->
+  <path class="rel-d" d="M640 360 L690 360 L690 720 L640 720"/>
+  <text class="card" x="698" y="540">1</text>
+  <text class="card" x="648" y="712">N</text>
+  <text class="reln" x="700" y="560">相关活动(project_id可空)</text>
+
+  <text class="note" x="40" y="990">说明：sys_message / sys_banner / sys_audit_log / interaction_report / user_favorite(遗留只读) / user_browse_history 等辅助表见完整数据库图；两库均无物理 FOREIGN KEY，关系为业务层逻辑外键。</text>
+  <text class="note" x="40" y="1014">用户与资讯投稿、报名、互动的 user_id 为可空逻辑外键，已在各实体属性中标注，未逐一拉线。</text>
+</svg>

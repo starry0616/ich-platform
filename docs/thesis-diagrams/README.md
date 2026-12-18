@@ -3,6 +3,30 @@
 > 论文题目：《基于 Spring Boot 与 Vue 的非遗文化传承与互动平台设计与实现》
 > 本目录所有图表均依据已推送至 GitHub 的 `ich-platform` 真实源码、建表脚本与接口绘制，未虚构未实现功能。
 
+## 〇、本次重绘的正式论文图（推荐用于正文）
+
+以下 5 张图以当前正式分支 `main`（提交 `0375f7e8`）的真实源码、建表脚本与接口为依据重新绘制，替代旧 puml 中口径过时的对应图；旧 puml 及其渲染产物保留在本目录备查，未删除。
+
+| 建议图号 | 交付文件（svg/ 与 png/ 同名） | 图名 | 用途 | 主要依据 |
+|---------|------------------------------|------|------|---------|
+| 图3-1 | `fig3-1-function-structure.svg/.png` | 系统功能结构图 | 层次化展示用户端业务、传承人内容投稿（后端接口能力）、后台管理、公共支撑四大块及其子功能 | `frontend/src/router/index.js`、各 Controller 的 `@PreAuthorize`、`config/SecurityConfig.java` |
+| 图3-2 | `fig3-2-context-dfd.svg/.png` | 系统顶层数据流图 | 外部实体（公众用户、管理员、可选大模型）与系统边界之间的顶层输入/输出 | `SecurityConfig` 公开路径、`ai/service/AiService.java`、`modelcaller/ModelCaller.java` |
+| 图3-3 | `fig3-3-main-dfd.svg/.png` | 系统主要业务数据流图 | 展开 P1 认证鉴权、P2 资源查询、P3 投稿维护、P4 报名核销、P5 互动、P6 后台审核、P7 AI 问答、P8 媒体处理与各数据存储的读写关系 | `interaction/service/InteractionService.java`、`activity/service/ActivityService.java`、`media/service/MediaService.java`、`stats/service/StatsService.java`、各 Mapper |
+| 图3-4 | `fig3-4-ai-dfd.svg/.png` | AI 辅助问答数据流图 | 单独刻画限流→关键词切分→LIKE 检索→加权排序→模型开关分支→可选模型调用/离线回退→落库 | `ai/service/AiService.java`、`ai/service/ModelCaller.java`、`ai/config/AiProperties.java`、`knowledgeMapper.searchByKeyword` |
+| 图4-1 | `fig4-1-core-er.svg/.png` | 系统核心实体关系图 | 用户/角色、非遗类别/项目/传承人、资讯、活动/报名、统一互动表、AI 知识库与问答记录的核心关系与基数 | `backend/src/main/resources/db/schema-h2.sql`、`sql/00_schema.sql`、各 Entity、`interaction/service/InteractionService.java`、`project/mapper/IchProjectMapper.java`、`inheritor/mapper/IchInheritorMapper.java` |
+
+**生成方式**：SVG 为可编辑权威矢量源（手写，字体 Microsoft YaHei，白底深灰蓝线条，黑白打印可读）；PNG 由本机 Chrome headless（`--force-device-scale-factor=2`，透明底转白底）对同名 SVG 栅格化得到，仅用于快速预览。本批图未使用 plantuml.jar，也未引入新依赖。
+
+**口径边界（图中已如实标注，勿在论文中拔高）**：
+
+1. AI 检索为 SQL LIKE 关键词匹配 + Java 标题/内容加权排序（topK=3），**不是**向量检索、知识图谱检索或完整 RAG；`ai_knowledge_chunk` 当前召回不读取，`vector_id` 仅预留。
+2. 大模型接口 OpenAI 兼容 `/chat/completions`，仅在 `ICH_AI_ENABLED=true` 且配置密钥时条件调用；超时/异常/返回空均回退离线模板；**真实模型 API 无独立实测记录**，图中以可选外部服务（虚线）表示。
+3. 传承人投稿、本人活动创建与核销是后端 `INHERITOR/ADMIN` 接口能力，前端**无独立传承人工作台页**，功能结构图未将其画为独立用户入口。
+4. 收藏/点赞/评论统一落 `interaction` 表（`target_type` 1项目/2资讯/3活动/4传承人，`type` 1收藏/2点赞/3评论，`parent_id` 评论自关联）；遗留 `user_favorite` 表只读不写，未画入核心 ER。
+5. `ich_project_inheritor` 仅用于项目/传承人详情的只读 JOIN 展示，后台 CRUD 不维护；`ich_project.inheritor_id`、`ich_inheritor.project_id` 为单值冗余展示字段，非多对多依据；两库均无物理 FOREIGN KEY，关系为业务层逻辑外键。
+
+---
+
 ## 一、图表清单
 
 | 文件 | 图名 | 类型 | 主要依据 |

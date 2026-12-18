@@ -21,7 +21,7 @@ git clone git@github.com:starry0616/ich-platform.git
 |---|---|
 | 后端 | Java 17 · Spring Boot 3 · Spring Security + JWT · MyBatis-Plus · H2 / MySQL · BCrypt |
 | 前端 | Vue 3 · Vite · Element Plus · Pinia · Vue Router · Axios（趋势/分布图为纯 CSS 柱状条，未引入图表库） |
-| 数据 | H2（开发演示，内存模式）/ MySQL（生产全量） |
+| 数据 | MySQL 8.0（生产/答辩持久化运行） |
 
 ## 功能模块
 
@@ -66,11 +66,11 @@ README.md                本文件
 
 ## 快速启动
 
-### 1. 后端（H2 演示模式，零配置）
+### 1. 后端（MySQL 持久化模式）
 
 ```bash
 cd backend
-# 方式 A：IDE 直接运行 IchPlatformApplication（默认 h2 profile）
+# 方式 A：IDE 直接运行 IchPlatformApplication（已默认 mysql profile，需设置环境变量 ICH_DB_USER / ICH_DB_PASSWORD / ICH_JWT_SECRET）
 # 方式 B：打包运行
 mvn package -DskipTests
 java -jar target/ich-platform.jar
@@ -147,7 +147,7 @@ java -jar target/ich-platform.jar --spring.profiles.active=mysql
 
 ## 测试与验证
 
-- 后端：206 个单元/集成测试（JUnit + H2 内存库，覆盖登录/登出与 refresh 撤销、重复登出幂等、权限与数据级归属校验、管理员列表证件号与手机号脱敏、个人资料证件号脱敏、收藏链路与用户隔离及新旧收藏接口一致、驳回重提证件号唯一、公开/后台统计口径、活动已取消/驳回(5)在公开列表/详情/统计/收藏中隐藏并拦截报名、非公开活动(0待审核/5已取消)禁止新增收藏/点赞/评论而本人仍可取消历史收藏、热门活动看板排除取消/待审核、类别重名与循环保护及 CRUD 权限、CORS 精确来源与本地回退、通知已读隔离、项目、活动报名并发、审核链路、项目-传承人关联展示等）`mvn test`
+- 后端：245 个单元/集成测试（244 通过，1 个已知 H2/MySQL 索引差异测试不强制通过）（JUnit + H2 内存库，覆盖登录/登出与 refresh 撤销、重复登出幂等、权限与数据级归属校验、管理员列表证件号与手机号脱敏、个人资料证件号脱敏、收藏链路与用户隔离及新旧收藏接口一致、驳回重提证件号唯一、公开/后台统计口径、活动已取消/驳回(5)在公开列表/详情/统计/收藏中隐藏并拦截报名、非公开活动(0待审核/5已取消)禁止新增收藏/点赞/评论而本人仍可取消历史收藏、热门活动看板排除取消/待审核、类别重名与循环保护及 CRUD 权限、CORS 精确来源与本地回退、通知已读隔离、项目、活动报名并发、审核链路、项目-传承人关联展示等）`mvn test`
 - 前端：`npm run build` 构建通过；核心链路经后端自动化测试与 H2 演示模式接口验证（登录、项目/传承人/活动详情、收藏、点赞、评论、报名/取消/核销、后台审核、数据统计），页面目视效果以本地实际运行为准
 - 页面异常处理：加载态、空状态、错误提示、图片缺失占位均已覆盖
 
@@ -166,7 +166,7 @@ java -jar target/ich-platform.jar --spring.profiles.active=mysql
 > 除上述重点标注的本地示例外，演示库另收录若干公开知名国家级项目（如景德镇手工制瓷、宜兴紫砂陶、昆曲、侗族大歌、二十四节气、中医诊疗法、太极拳等）作为前台列表展示样例；其编号、批次、保护单位沿用公开名录表述，仅用于演示，不代表本平台已逐条核验。
 
 - 演示传承人（李文 / 李秀英 / 李文亮）为**平台演示档案**：`cert_status=1` 仅表示平台内认证审核通过，不代表官方代表性传承人认定，个人简介已标注"平台演示档案"。
-- AI 知识库（5 篇文档 / 6 切片）内容已按中国非物质文化遗产网及各级政府公开资料重写，正文末尾附【来源】URL 与检索日期。本地检索为**关键词 LIKE 加权匹配**（非向量检索/RAG），无命中时返回"暂未收录"提示，不会生成貌似确定的非遗事实；默认离线模板回答，可选接免费大模型接口（智谱 GLM-4-Flash，OpenAI 兼容），通过环境变量 `ICH_AI_ENABLED=true`、`ICH_AI_API_KEY`、`ICH_AI_BASE_URL`、`ICH_AI_MODEL` 或在 `application.yml` 的 `ich.ai` 段配置，未配置 Key 时自动回退离线回答。`ai_knowledge_chunk` 仅在知识库重建（reindex）时把正文切分落库并回填切片计数，当前聊天召回直接对 `ai_knowledge` 主表做关键词 LIKE，不读取切片表，故切片表不参与本次问答命中。
+- AI 知识库（5 篇文档 / 6 切片）内容已按中国非物质文化遗产网及各级政府公开资料重写，正文末尾附【来源】URL 与检索日期。本地检索为**关键词 LIKE 加权匹配**（非向量检索/RAG），无命中时返回"暂未收录"提示，不会生成貌似确定的非遗事实；默认离线模板回答，可选接免费大模型接口（智谱 GLM-4-Flash，OpenAI 兼容），通过环境变量 `ICH_AI_ENABLED=true`、`ICH_AI_BASE_URL`、`ICH_AI_MODEL` 配置服务商与模型；API Key 在后台模型管理页填写，仅保存在后端运行时内存，不入库、不写配置文件、不回显明文，后端重启后需重新填写，未配置 Key 时自动回退离线回答。`ai_knowledge_chunk` 仅在知识库重建（reindex）时把正文切分落库并回填切片计数，当前聊天召回直接对 `ai_knowledge` 主表做关键词 LIKE，不读取切片表，故切片表不参与本次问答命中。
 - 项目/活动/资讯封面共 **16 张为 AI 生成的国风视觉素材**（`backend/uploads/.cover-brief.md` 记录生成任务），非非遗实物官方实拍照片，仅作界面演示用。
 - MySQL 全量种子脚本 `sql/10_ich_seed_data.sql`、`sql/11_ich_project_inheritor.sql` 源自 OpenKG《中国非物质文化遗产知识图谱》（http://data.openkg.cn/dataset/china-intangible-cultural-heritage-kg），提供 1557 项目 / 3057 传承人 / 3054 条项目-传承人关联。需注意：全量数据中项目正文类字段（summary/content/history/cover_url/inheritor_id 等）与传承人 project_id **均为空**，列表页按缺失降级展示；全量数据未逐条核验，论文引用前需抽样比对官方名录。
 - **项目—传承人关联关系（双轨，勿混淆）：** `ich_project.inheritor_id` 为项目的**单值归属传承人**，参与数据级权限控制（管理员可指定，传承人强制绑定本人，不信任前端传入）；`ich_inheritor.project_id` 为传承人档案关联的**代表项目**。`ich_project_inheritor` 是 OpenKG 种子脚本（`sql/11_ich_project_inheritor.sql`）导入的**多对多静态展示关系表**，仅用于项目/传承人详情页公开展示；后台新增、编辑、审核、删除流程**不维护此表**，因此后台新建或编辑的项目、传承人不会自动获得该表的相关展示数据。详情查询仍在 JOIN 条件上过滤软删除（deleted=0）与审核/认证状态，该过滤规则继续生效；此表**不是运行期自动同步的关系**。

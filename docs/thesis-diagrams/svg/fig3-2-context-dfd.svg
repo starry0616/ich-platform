@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="860" viewBox="0 0 1280 860" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <rect x="0" y="0" width="1280" height="860" fill="#ffffff"/>
+  <defs>
+    <style>
+      .ext{fill:#eef3f8;stroke:#3d6488;stroke-width:1.5;}
+      .ext-t{fill:#1f3a5f;font-size:15px;font-weight:bold;}
+      .ext-s{fill:#5a6b78;font-size:12px;}
+      .proc{fill:#eaf3ec;stroke:#4a7a4e;stroke-width:1.8;}
+      .proc-t{fill:#2f5d34;font-size:18px;font-weight:bold;}
+      .proc-s{fill:#3f6b45;font-size:12.5px;}
+      .flow{stroke:#5a6b78;stroke-width:1.5;fill:none;marker-end:url(#arrow);}
+      .flow-o{stroke:#8a9aa6;stroke-width:1.5;fill:none;stroke-dasharray:7 5;marker-end:url(#arrowo);}
+      .lbl{fill:#22303c;font-size:12.5px;}
+      .lbl-o{fill:#7a6a3a;font-size:12px;}
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#5a6b78"/>
+    </marker>
+    <marker id="arrowo" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#8a9aa6"/>
+    </marker>
+  </defs>
+
+  <!-- 中央处理 P0 -->
+  <rect class="proc" x="430" y="300" width="420" height="230" rx="18"/>
+  <text class="proc-t" x="640" y="360" text-anchor="middle">非遗文化传承与互动平台</text>
+  <text class="proc-s" x="640" y="392" text-anchor="middle">（Vue3 前端 + Spring Boot 后端 · 统一认证与业务处理）</text>
+  <text class="proc-s" x="640" y="424" text-anchor="middle">内容浏览 · 报名互动 · 问答检索 · 审核管理 · 媒体处理</text>
+
+  <!-- E1 公众用户 -->
+  <rect class="ext" x="60" y="120" width="210" height="78" rx="4"/>
+  <text class="ext-t" x="165" y="152" text-anchor="middle">公众用户</text>
+  <text class="ext-s" x="165" y="176" text-anchor="middle">访客 / ROLE_USER</text>
+
+  <!-- E2 认证传承人 -->
+  <rect class="ext" x="60" y="580" width="210" height="78" rx="4"/>
+  <text class="ext-t" x="165" y="612" text-anchor="middle">认证传承人</text>
+  <text class="ext-s" x="165" y="636" text-anchor="middle">ROLE_INHERITOR</text>
+
+  <!-- E3 管理员 -->
+  <rect class="ext" x="1010" y="580" width="210" height="78" rx="4"/>
+  <text class="ext-t" x="1115" y="612" text-anchor="middle">平台管理员</text>
+  <text class="ext-s" x="1115" y="636" text-anchor="middle">ROLE_ADMIN</text>
+
+  <!-- E4 可选大模型（虚线） -->
+  <rect x="1010" y="120" width="210" height="86" rx="4" fill="#f6f1e6" stroke="#b39a5f" stroke-width="1.5" stroke-dasharray="8 5"/>
+  <text class="ext-t" x="1115" y="152" text-anchor="middle" fill="#7a6428">可选外部大模型服务</text>
+  <text class="ext-s" x="1115" y="176" text-anchor="middle">OpenAI 兼容接口 · 仅配置启用</text>
+  <text class="ext-s" x="1115" y="196" text-anchor="middle">（未启用则走离线模板）</text>
+
+  <!-- E1 -> P0 -->
+  <path class="flow" d="M270 150 L430 330"/>
+  <text class="lbl" x="300" y="205">浏览请求 · 登录凭证 · 收藏点赞评论 · 活动报名 · 提问</text>
+  <!-- P0 -> E1 -->
+  <path class="flow" d="M430 400 L270 186"/>
+  <text class="lbl" x="296" y="470">项目/传承人/资讯/活动数据 · 访问令牌 · 互动结果 · 报名回执 · 问答答案 · 消息通知</text>
+
+  <!-- E2 -> P0 -->
+  <path class="flow" d="M270 600 L430 480"/>
+  <text class="lbl" x="286" y="560">本人项目/资讯/活动投稿维护 · 名单查看 · 核销请求</text>
+  <!-- P0 -> E2 -->
+  <path class="flow" d="M430 500 L270 636"/>
+  <text class="lbl" x="300" y="668">本人资源数据 · 报名名单</text>
+
+  <!-- E3 -> P0 -->
+  <path class="flow" d="M1010 600 L850 480"/>
+  <text class="lbl" x="862" y="560">审核决定 · 用户与内容管理 · 知识库维护指令</text>
+  <!-- P0 -> E3 -->
+  <path class="flow" d="M850 505 L1010 636"/>
+  <text class="lbl" x="862" y="676">统计看板 · 待审核列表 · 操作日志</text>
+
+  <!-- P0 ⇢ E4 可选 -->
+  <path class="flow-o" d="M850 350 L1010 168"/>
+  <text class="lbl-o" x="872" y="250">检索到的知识库上下文（可选）</text>
+  <path class="flow-o" d="M1010 196 L850 380"/>
+  <text class="lbl-o" x="872" y="300">模型润色回答（可选，失败/未配置回退离线模板）</text>
+
+  <!-- 图例 -->
+  <g transform="translate(60,780)">
+    <line x1="0" y1="0" x2="34" y2="0" stroke="#5a6b78" stroke-width="1.5" marker-end="url(#arrow)"/>
+    <text class="lbl" x="44" y="4">实线：必选数据流</text>
+    <line x1="200" y1="0" x2="234" y2="0" stroke="#8a9aa6" stroke-width="1.5" stroke-dasharray="7 5" marker-end="url(#arrowo)"/>
+    <text class="lbl" x="244" y="4">虚线：条件/可选数据流</text>
+  </g>
+</svg>

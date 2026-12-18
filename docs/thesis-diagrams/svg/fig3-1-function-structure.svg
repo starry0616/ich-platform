@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="1010" viewBox="0 0 1320 1010" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <rect x="0" y="0" width="1320" height="1010" fill="#ffffff"/>
+  <defs>
+    <style>
+      .root{fill:#1f3a5f;stroke:#1f3a5f;}
+      .root-t{fill:#ffffff;font-size:20px;font-weight:bold;}
+      .col{fill:#e8eef5;stroke:#3d6488;stroke-width:1.4;}
+      .col-t{fill:#1f3a5f;font-size:16px;font-weight:bold;}
+      .card{fill:#f7f9fb;stroke:#9db4c8;stroke-width:1;}
+      .card-t{fill:#22303c;font-size:13.5px;}
+      .card-s{fill:#5a6b78;font-size:11.5px;}
+      .link{stroke:#7d93a6;stroke-width:1.3;fill:none;}
+      .note{fill:#8a6d3b;font-size:11.5px;}
+    </style>
+  </defs>
+
+  <!-- 根节点 -->
+  <rect class="root" x="480" y="34" width="360" height="56" rx="6"/>
+  <text class="root-t" x="660" y="68" text-anchor="middle">非遗文化传承与互动平台</text>
+
+  <!-- 主干连线 -->
+  <path class="link" d="M660 90 L660 118"/>
+  <path class="link" d="M195 118 L1162 118"/>
+  <path class="link" d="M195 118 L195 150"/>
+  <path class="link" d="M527 118 L527 150"/>
+  <path class="link" d="M850 118 L850 150"/>
+  <path class="link" d="M1162 118 L1162 150"/>
+
+  <!-- ===== A 用户端业务 ===== -->
+  <rect class="col" x="30" y="150" width="330" height="48" rx="5"/>
+  <text class="col-t" x="195" y="180" text-anchor="middle">用户端业务（前台 · 访客/登录用户）</text>
+
+  <g>
+    <rect class="card" x="30" y="228" width="330" height="52" rx="4"/>
+    <text class="card-t" x="46" y="250">账号与个人中心</text>
+    <text class="card-s" x="46" y="270">注册/登录退出 · 资料与密码 · 头像 · 我的收藏/投稿/报名 · 消息</text>
+
+    <rect class="card" x="30" y="292" width="330" height="52" rx="4"/>
+    <text class="card-t" x="46" y="314">非遗项目</text>
+    <text class="card-s" x="46" y="334">分类/关键词检索 · 列表 · 详情 · 关联传承人展示 · 浏览计数</text>
+
+    <rect class="card" x="30" y="356" width="330" height="52" rx="4"/>
+    <text class="card-t" x="46" y="378">传承人名录</text>
+    <text class="card-s" x="46" y="398">名录浏览 · 详情 · 传承人认证申请</text>
+
+    <rect class="card" x="30" y="420" width="330" height="52" rx="4"/>
+    <text class="card-t" x="46" y="442">文化资讯</text>
+    <text class="card-s" x="46" y="462">分类浏览 · 列表 · 详情 · 相关推荐</text>
+
+    <rect class="card" x="30" y="484" width="330" height="52" rx="4"/>
+    <text class="card-t" x="46" y="506">非遗活动</text>
+    <text class="card-s" x="46" y="526">列表 · 详情 · 报名/取消报名 · 我的报名</text>
+
+    <rect class="card" x="30" y="548" width="330" height="52" rx="4"/>
+    <text class="card-t" x="46" y="570">用户互动</text>
+    <text class="card-s" x="46" y="590">收藏 · 点赞 · 评论/回复 · 内容举报</text>
+
+    <rect class="card" x="30" y="612" width="330" height="52" rx="4"/>
+    <text class="card-t" x="46" y="634">AI 辅助问答</text>
+    <text class="card-s" x="46" y="654">提问 · 历史记录 · 答案反馈 · 引用来源</text>
+  </g>
+
+  <!-- ===== B 传承人投稿（后端接口） ===== -->
+  <rect class="col" x="385" y="150" width="285" height="48" rx="5"/>
+  <text class="col-t" x="527" y="172" text-anchor="middle">传承人内容投稿</text>
+  <text class="note" x="527" y="190" text-anchor="middle">（后端接口，无独立前端工作台页）</text>
+
+  <g>
+    <rect class="card" x="385" y="228" width="285" height="52" rx="4"/>
+    <text class="card-t" x="401" y="250">本人项目投稿与维护</text>
+    <text class="card-s" x="401" y="270">归属校验后提交/修改本人项目</text>
+
+    <rect class="card" x="385" y="292" width="285" height="52" rx="4"/>
+    <text class="card-t" x="401" y="314">本人资讯投稿</text>
+    <text class="card-s" x="401" y="334">提交/修改本人投稿资讯</text>
+
+    <rect class="card" x="385" y="356" width="285" height="52" rx="4"/>
+    <text class="card-t" x="401" y="378">本人活动创建与维护</text>
+    <text class="card-s" x="401" y="398">创建/修改本人主办活动</text>
+
+    <rect class="card" x="385" y="420" width="285" height="52" rx="4"/>
+    <text class="card-t" x="401" y="442">报名名单查看</text>
+    <text class="card-s" x="401" y="462">仅查看本人主办活动的报名名单</text>
+
+    <rect class="card" x="385" y="484" width="285" height="52" rx="4"/>
+    <text class="card-t" x="401" y="506">现场核销</text>
+    <text class="card-s" x="401" y="526">对本人活动报名记录签到核销</text>
+  </g>
+
+  <!-- ===== C 后台管理 ===== -->
+  <rect class="col" x="700" y="150" width="300" height="48" rx="5"/>
+  <text class="col-t" x="850" y="180" text-anchor="middle">后台管理（/admin · 仅管理员）</text>
+
+  <g>
+    <rect class="card" x="700" y="228" width="300" height="46" rx="4"/>
+    <text class="card-t" x="716" y="256">数据统计看板（全量口径）</text>
+
+    <rect class="card" x="700" y="286" width="300" height="46" rx="4"/>
+    <text class="card-t" x="716" y="314">用户管理（禁用 / 分配角色）</text>
+
+    <rect class="card" x="700" y="344" width="300" height="46" rx="4"/>
+    <text class="card-t" x="716" y="372">内容审核（项目/传承人/资讯/活动）</text>
+
+    <rect class="card" x="700" y="402" width="300" height="46" rx="4"/>
+    <text class="card-t" x="716" y="430">评论与举报治理（屏蔽/处理）</text>
+
+    <rect class="card" x="700" y="460" width="300" height="46" rx="4"/>
+    <text class="card-t" x="716" y="488">类别与首页推荐位配置</text>
+
+    <rect class="card" x="700" y="518" width="300" height="46" rx="4"/>
+    <text class="card-t" x="716" y="546">AI 知识库管理 · 问答复核 · 连接测试</text>
+
+    <rect class="card" x="700" y="576" width="300" height="46" rx="4"/>
+    <text class="card-t" x="716" y="604">登录日志 · 审核记录</text>
+  </g>
+
+  <!-- ===== D 公共支撑 ===== -->
+  <rect class="col" x="1035" y="150" width="255" height="48" rx="5"/>
+  <text class="col-t" x="1162" y="180" text-anchor="middle">公共支撑</text>
+
+  <g>
+    <rect class="card" x="1035" y="228" width="255" height="52" rx="4"/>
+    <text class="card-t" x="1051" y="250">JWT 认证与 RBAC 鉴权</text>
+    <text class="card-s" x="1051" y="270">三级角色 · 路径级 + 注解级控制</text>
+
+    <rect class="card" x="1035" y="292" width="255" height="52" rx="4"/>
+    <text class="card-t" x="1051" y="314">媒体上传白名单校验</text>
+    <text class="card-s" x="1051" y="334">扩展名/MIME/大小限制 · 本地落盘</text>
+
+    <rect class="card" x="1035" y="356" width="255" height="52" rx="4"/>
+    <text class="card-t" x="1051" y="378">H2 演示 / MySQL 双模式</text>
+    <text class="card-s" x="1051" y="398">同一套业务代码切换数据源</text>
+
+    <rect class="card" x="1035" y="420" width="255" height="52" rx="4"/>
+    <text class="card-t" x="1051" y="442">CORS 来源控制</text>
+    <text class="card-s" x="1051" y="462">精确 Origin · 开发默认本地来源</text>
+  </g>
+
+  <text class="note" x="30" y="700">说明：传承人投稿/核销为后端接口能力，前端未提供独立传承人工作台页面；图中不将其画为独立用户入口。</text>
+</svg>

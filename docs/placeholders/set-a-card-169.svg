@@ -1,0 +1,38 @@
+<!--
+  套 A「纸韵金纹」横版卡片占位样稿（16:9，1280×720）
+  用于资讯 / 活动等横卡；首字 / 门类标签 / 标题接入时由前端注入。纯 SVG 矢量，无 AI 素材。
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="'Noto Serif SC','Songti SC','SimSun',serif">
+  <defs>
+    <linearGradient id="ahBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#faf6f0"/>
+      <stop offset="1" stop-color="#ecdfca"/>
+    </linearGradient>
+    <linearGradient id="ahRing" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e6c97a"/>
+      <stop offset="1" stop-color="#c9a227"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="720" fill="url(#ahBg)"/>
+
+  <g fill="none" stroke="#c9a227" stroke-opacity="0.08" stroke-width="2">
+    <path d="M880 150 q44 -30 88 0 q44 30 88 0"/>
+    <path d="M180 560 q36 -24 72 0 q36 24 72 0"/>
+  </g>
+
+  <rect x="28" y="28" width="1224" height="664" fill="none" stroke="#c9a227" stroke-opacity="0.28" stroke-width="1.5"/>
+
+  <!-- 左侧圆环首字 -->
+  <circle cx="330" cy="360" r="132" fill="none" stroke="url(#ahRing)" stroke-width="2.5"/>
+  <circle cx="330" cy="360" r="117" fill="none" stroke="#c9a227" stroke-opacity="0.25" stroke-width="1"/>
+  <text x="330" y="398" text-anchor="middle" font-size="104" fill="#6f370f" font-weight="700">关</text>
+
+  <!-- 右侧标题与标签（示例值，接入时前端注入） -->
+  <text x="560" y="330" font-size="46" fill="#3a2c1f" font-weight="700" letter-spacing="6">关索戏</text>
+  <g>
+    <rect x="560" y="366" width="256" height="40" rx="20" fill="#8b4513" fill-opacity="0.08" stroke="#8b4513" stroke-opacity="0.25"/>
+    <text x="688" y="392" text-anchor="middle" font-size="19" fill="#6b5844" letter-spacing="2">传统戏剧 · 国家级非遗</text>
+  </g>
+  <text x="560" y="452" font-size="17" fill="#8a7763" letter-spacing="3">实景图片待补充</text>
+</svg>

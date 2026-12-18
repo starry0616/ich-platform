@@ -1,0 +1,56 @@
+<!--
+  套 A「纸韵金纹」卡片占位样稿（4:3，800×600）
+  说明：本文件为静态排版演示，“首字 / 门类标签 / 项目名称”在接入时由前端按数据动态注入，
+  不写死具体项目内容；底部说明统一为“实景图片待补充”。纯 SVG 矢量，无 AI 素材。
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" font-family="'Noto Serif SC','Songti SC','SimSun',serif">
+  <defs>
+    <linearGradient id="aBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#faf6f0"/>
+      <stop offset="1" stop-color="#ecdfca"/>
+    </linearGradient>
+    <linearGradient id="aRing" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e6c97a"/>
+      <stop offset="1" stop-color="#c9a227"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 背景 -->
+  <rect width="800" height="600" fill="url(#aBg)"/>
+
+  <!-- 少量淡云纹（仅左上、右下，保持主体简洁） -->
+  <g fill="none" stroke="#c9a227" stroke-opacity="0.08" stroke-width="2">
+    <path d="M70 140 q36 -26 72 0 q36 26 72 0"/>
+    <path d="M560 460 q36 -26 72 0 q36 26 72 0"/>
+  </g>
+
+  <!-- 外框单线（去除内框，降低视觉噪音） -->
+  <rect x="28" y="28" width="744" height="544" fill="none" stroke="#c9a227" stroke-opacity="0.28" stroke-width="1.5"/>
+
+  <!-- 四角角标（细线，弱化） -->
+  <g fill="none" stroke="#8b4513" stroke-opacity="0.45" stroke-width="2.5" stroke-linecap="square">
+    <path d="M58 92 V58 H92"/>
+    <path d="M742 92 V58 H708"/>
+    <path d="M58 508 V542 H92"/>
+    <path d="M742 508 V542 H708"/>
+  </g>
+
+  <!-- 中央圆环 -->
+  <circle cx="400" cy="250" r="112" fill="none" stroke="url(#aRing)" stroke-width="2.5"/>
+  <circle cx="400" cy="250" r="99" fill="none" stroke="#c9a227" stroke-opacity="0.25" stroke-width="1"/>
+
+  <!-- 项目首字（示例值，接入时前端注入） -->
+  <text x="400" y="284" text-anchor="middle" font-size="92" fill="#6f370f" font-weight="700">关</text>
+
+  <!-- 门类标签（示例值，接入时前端注入） -->
+  <g>
+    <rect x="286" y="386" width="228" height="38" rx="19" fill="#8b4513" fill-opacity="0.08" stroke="#8b4513" stroke-opacity="0.25"/>
+    <text x="400" y="411" text-anchor="middle" font-size="19" fill="#6b5844" letter-spacing="2">传统戏剧 · 国家级非遗</text>
+  </g>
+
+  <!-- 项目名称（示例值，接入时前端注入） -->
+  <text x="400" y="482" text-anchor="middle" font-size="38" fill="#3a2c1f" font-weight="700" letter-spacing="6">关索戏</text>
+
+  <!-- 统一占位说明 -->
+  <text x="400" y="534" text-anchor="middle" font-size="16" fill="#8a7763" letter-spacing="3">实景图片待补充</text>
+</svg>

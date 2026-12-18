@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>占位图最终样稿 · 套 A 纸韵金纹</title>
+<style>
+  :root{
+    --ich-brown:#8b4513; --ich-cream:#faf6f0; --ich-paper:#f7f2ea;
+    --ich-ink:#3a2c1f; --ich-sub:#6b5844; --ich-muted:#8a7763; --ich-line:#ece0d0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--ich-paper);color:var(--ich-ink);font-family:'Noto Serif SC','Songti SC','SimSun',serif;padding:32px 28px}
+  h1{font-size:24px;margin-bottom:6px}
+  .sub{color:var(--ich-muted);font-size:14px;margin-bottom:28px;line-height:1.7}
+  h2{font-size:18px;margin:28px 0 14px;padding-left:10px;border-left:4px solid var(--ich-brown)}
+  .banner{margin-bottom:20px}
+  .banner img{width:100%;display:block;aspect-ratio:1200/500;border-radius:14px;border:1px solid var(--ich-line)}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+  .card{background:#fff;border:1px solid var(--ich-line);border-radius:14px;overflow:hidden;box-shadow:0 2px 12px rgba(139,69,19,.08)}
+  .card.img-43 img{width:100%;display:block;aspect-ratio:4/3}
+  .card.img-169 img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover}
+  .caption{padding:10px 14px;font-size:13px;color:var(--ich-sub);border-top:1px solid var(--ich-line)}
+  .note{margin-top:26px;padding:14px 16px;background:var(--ich-cream);border:1px dashed var(--ich-line);border-radius:12px;color:var(--ich-sub);font-size:13px;line-height:1.8}
+  .note code{color:var(--ich-brown)}
+</style>
+</head>
+<body>
+  <h1>占位图最终样稿 · 套 A「纸韵金纹」</h1>
+  <div class="sub">已选定：项目、资讯、活动卡片与首页 Banner 统一使用套 A；套 B 保留文件但暂不接入。首字、门类标签、标题均由前端动态注入，样稿中为排版示例；占位说明统一为「实景图片待补充」。纯 SVG 矢量，无 AI 素材。</div>
+
+  <h2>首页 Banner（2.4:1）</h2>
+  <div class="banner">
+    <img src="set-a-banner.svg" alt="套A横幅样稿">
+  </div>
+
+  <h2>卡片占位（项目 / 资讯 / 活动统一风格）</h2>
+  <div class="grid">
+    <div class="card img-43">
+      <img src="set-a-card.svg" alt="项目卡片占位">
+      <div class="caption">项目卡片 4:3 · 示例：关索戏</div>
+    </div>
+    <div class="card img-169">
+      <img src="set-a-card-169.svg" alt="资讯卡片占位">
+      <div class="caption">资讯卡片 16:9 · 同套横版 SVG</div>
+    </div>
+    <div class="card img-43">
+      <img src="set-a-card.svg" alt="活动卡片占位">
+      <div class="caption">活动卡片 4:3 · 同套 SVG</div>
+    </div>
+  </div>
+
+  <div class="note">
+    规则说明：<br>
+    1. 传承人继续使用文字头像，不出人像占位；演示资讯、演示活动只使用占位图，不复用项目实景。<br>
+    2. 接入时由前端传入项目名称、门类与级别，渲染对应首字与标签，不在素材内写死具体内容。<br>
+    3. 套 B「黛青云纹」样稿（<code>set-b-card.svg</code> / <code>set-b-banner.svg</code>）保留在目录中，本轮不接入。<br>
+    4. 本预览仅为样稿确认，尚未全站替换；原始 AI 图片与遗留文件保留未动。
+  </div>
+</body>
+</html>

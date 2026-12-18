@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="1060" viewBox="0 0 1300 1060" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <rect x="0" y="0" width="1300" height="1060" fill="#ffffff"/>
+  <defs>
+    <style>
+      .ext{fill:#eef3f8;stroke:#3d6488;stroke-width:1.4;}
+      .ext-t{fill:#1f3a5f;font-size:14px;font-weight:bold;}
+      .ext-s{fill:#5a6b78;font-size:11.5px;}
+      .proc{fill:#eaf3ec;stroke:#4a7a4e;stroke-width:1.6;}
+      .proc-t{fill:#2f5d34;font-size:13.5px;font-weight:bold;}
+      .proc-s{fill:#3f6b45;font-size:11.5px;}
+      .dec{fill:#f3eef7;stroke:#7a5f9a;stroke-width:1.5;}
+      .dec-t{fill:#5a4378;font-size:12.5px;font-weight:bold;}
+      .fb{fill:#fbf6e9;stroke:#b89a55;stroke-width:1.5;stroke-dasharray:8 5;}
+      .fb-t{fill:#6b5626;font-size:12.5px;font-weight:bold;}
+      .fb-s{fill:#7a6a3f;font-size:11px;}
+      .store{fill:#eef0f2;stroke:#8a99a6;stroke-width:1.4;}
+      .store-t{fill:#3a4750;font-size:12.5px;font-weight:bold;}
+      .store-s{fill:#5a6b78;font-size:11px;}
+      .flow{stroke:#5a6b78;stroke-width:1.4;fill:none;marker-end:url(#aa);}
+      .flow-o{stroke:#9a8a5a;stroke-width:1.4;fill:none;stroke-dasharray:8 5;marker-end:url(#aao);}
+      .lbl{fill:#22303c;font-size:11.5px;}
+      .lbl-o{fill:#7a6428;font-size:11.5px;}
+      .note{fill:#5a6b78;font-size:11.5px;}
+    </style>
+    <marker id="aa" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L7,3 L0,6 Z" fill="#5a6b78"/>
+    </marker>
+    <marker id="aao" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L7,3 L0,6 Z" fill="#9a8a5a"/>
+    </marker>
+  </defs>
+
+  <!-- 用户 -->
+  <rect class="ext" x="60" y="40" width="200" height="66" rx="4"/>
+  <text class="ext-t" x="160" y="68" text-anchor="middle">用户</text>
+  <text class="ext-s" x="160" y="90" text-anchor="middle">游客 / 登录用户（受限流）</text>
+
+  <!-- 主链处理 -->
+  <rect class="proc" x="470" y="36" width="360" height="62" rx="10"/>
+  <text class="proc-t" x="650" y="62" text-anchor="middle">P7.1 问题接收与进程内限流</text>
+  <text class="proc-s" x="650" y="84" text-anchor="middle">AiRateLimiter：游客 20 次/分，登录用户 ×5（内存令牌桶）</text>
+
+  <rect class="proc" x="470" y="128" width="360" height="62" rx="10"/>
+  <text class="proc-t" x="650" y="154" text-anchor="middle">P7.2 关键词切分</text>
+  <text class="proc-s" x="650" y="176" text-anchor="middle">停用词过滤 · 剥离尾部“是/的/了/吗/呢/啊”等虚词</text>
+
+  <rect class="proc" x="470" y="220" width="360" height="62" rx="10"/>
+  <text class="proc-t" x="650" y="246" text-anchor="middle">P7.3 本地知识库 LIKE 检索</text>
+  <text class="proc-s" x="650" y="268" text-anchor="middle">对 ai_knowledge 主表做 SQL LIKE 匹配（非向量检索）</text>
+
+  <rect class="proc" x="470" y="312" width="360" height="62" rx="10"/>
+  <text class="proc-t" x="650" y="338" text-anchor="middle">P7.4 加权评分与排序（topK=3）</text>
+  <text class="proc-s" x="650" y="360" text-anchor="middle">标题完全命中2分 / 标题前4字1.5 / 内容前4字1，归一化后取前3</text>
+
+  <!-- 判断1 有命中 -->
+  <polygon class="dec" points="650,408 760,452 650,496 540,452"/>
+  <text class="dec-t" x="650" y="448" text-anchor="middle">是否检索到</text>
+  <text class="dec-t" x="650" y="466" text-anchor="middle">命中资料？</text>
+
+  <!-- 判断2 模型启用 -->
+  <polygon class="dec" points="650,548 760,592 650,636 540,592"/>
+  <text class="dec-t" x="650" y="588" text-anchor="middle">模型开关</text>
+  <text class="dec-t" x="650" y="606" text-anchor="middle">enabled=true？</text>
+
+  <rect class="proc" x="470" y="678" width="360" height="58" rx="10"/>
+  <text class="proc-t" x="650" y="704" text-anchor="middle">P7.5 拼装资料上下文</text>
+  <text class="proc-s" x="650" y="726" text-anchor="middle">将命中片段按编号组织进系统提示词，限定仅依据资料作答</text>
+
+  <rect class="proc" x="470" y="766" width="360" height="58" rx="10"/>
+  <text class="proc-t" x="650" y="792" text-anchor="middle">P7.6 可选调用大模型接口</text>
+  <text class="proc-s" x="650" y="814" text-anchor="middle">OpenAI 兼容 /chat/completions，连接10s · 请求30s 超时</text>
+
+  <!-- 判断3 模型有效 -->
+  <polygon class="dec" points="650,862 756,904 650,946 544,904"/>
+  <text class="dec-t" x="650" y="900" text-anchor="middle">模型返回</text>
+  <text class="dec-t" x="650" y="918" text-anchor="middle">非空有效？</text>
+
+  <rect class="proc" x="470" y="972" width="360" height="56" rx="10"/>
+  <text class="proc-t" x="650" y="998" text-anchor="middle">P7.7 组织答案与 [n] 引用并返回用户</text>
+  <text class="proc-s" x="650" y="1018" text-anchor="middle">同步落库 ai_chat（问题/答案/refs/得分/耗时）</text>
+
+  <!-- 回退：离线模板 -->
+  <rect class="fb" x="960" y="560" width="280" height="120" rx="8"/>
+  <text class="fb-t" x="1100" y="590" text-anchor="middle">离线模板回答（本地拼装）</text>
+  <text class="fb-s" x="978" y="616">触发条件：① 无命中 →“未收录”提示；</text>
+  <text class="fb-s" x="978" y="636">② enabled=false → 离线模板；</text>
+  <text class="fb-s" x="978" y="656">③ 模型超时/异常/返回空 → 降级离线模板</text>
+
+  <!-- 数据存储 -->
+  <rect class="store" x="960" y="220" width="280" height="62" rx="6"/>
+  <text class="store-t" x="976" y="246">D7a ai_knowledge 知识文档主表</text>
+  <text class="store-s" x="976" y="268">标题/内容/来源，当前 LIKE 检索的唯一来源</text>
+
+  <rect class="store" x="960" y="312" width="280" height="62" rx="6"/>
+  <text class="store-t" x="976" y="338">D7b ai_knowledge_chunk 知识切片</text>
+  <text class="store-s" x="976" y="360">仅按500字切分存储，当前召回不读取；vector_id 预留</text>
+
+  <rect class="store" x="960" y="968" width="280" height="60" rx="6"/>
+  <text class="store-t" x="976" y="994">D7c ai_chat 问答记录</text>
+  <text class="store-s" x="976" y="1016">历史会话 · 复核状态 · 有用反馈</text>
+
+  <!-- 外部模型（虚线） -->
+  <rect x="960" y="766" width="280" height="58" rx="8" fill="#f6f1e6" stroke="#b39a5f" stroke-width="1.5" stroke-dasharray="8 5"/>
+  <text class="fb-t" x="1100" y="792" text-anchor="middle">E4 外部大模型服务（可选）</text>
+  <text class="fb-s" x="1100" y="812" text-anchor="middle">真实 API 无独立实测记录</text>
+
+  <!-- 主链箭头 -->
+  <path class="flow" d="M260 73 L470 67"/>
+  <text class="lbl" x="300" y="58">问题文本</text>
+  <path class="flow" d="M650 98 L650 128"/>
+  <path class="flow" d="M650 190 L650 220"/>
+  <path class="flow" d="M650 282 L650 312"/>
+  <path class="flow" d="M650 374 L650 408"/>
+  <path class="flow" d="M650 496 L650 548"/>
+  <path class="flow" d="M650 636 L650 678"/>
+  <path class="flow" d="M650 736 L650 766"/>
+  <path class="flow" d="M650 824 L650 862"/>
+  <path class="flow" d="M650 946 L650 972"/>
+  <path class="flow" d="M470 1000 L260 1000 L160 1000 L160 106 L260 106"/>
+  <text class="lbl" x="300" y="990">答案 + [n] 引用来源</text>
+
+  <!-- 判断1 无命中 -> 离线 -->
+  <path class="flow" d="M760 452 L960 600"/>
+  <text class="lbl-o" x="800" y="500">否（无命中）</text>
+  <!-- 判断2 否 -> 离线 -->
+  <path class="flow" d="M760 592 L960 612"/>
+  <text class="lbl-o" x="800" y="584">否（未启用）</text>
+  <!-- 判断3 否 -> 离线 -->
+  <path class="flow" d="M756 904 L960 660"/>
+  <text class="lbl-o" x="800" y="880">否（超时/异常/空）</text>
+  <!-- 判断3 是 -> 组织 -->
+  <path class="flow" d="M650 946 L650 972"/>
+  <text class="lbl" x="666" y="962">是</text>
+  <!-- 判断1 是 / 判断2 是 标注 -->
+  <text class="lbl" x="666" y="524">是</text>
+  <text class="lbl" x="666" y="662">是</text>
+
+  <!-- 离线 -> 组织（绕右侧，避开 E4 模型框） -->
+  <path class="flow" d="M960 680 L940 680 L940 998 L832 998"/>
+  <text class="lbl-o" x="948" y="760">离线答案汇入组织</text>
+
+  <!-- 存储连线 -->
+  <path class="flow" d="M830 251 L960 251"/>
+  <text class="lbl" x="860" y="244">LIKE 查询</text>
+  <!-- D7b 当前不参与召回，不与处理画数据流，说明写在实体框内 -->
+  <path class="flow" d="M830 1000 L960 1000"/>
+  <text class="lbl" x="860" y="992">写入问答记录</text>
+
+  <!-- 模型可选 -->
+  <path class="flow-o" d="M830 795 L960 795"/>
+  <text class="lbl-o" x="856" y="786">上下文请求（可选）</text>
+  <path class="flow-o" d="M960 810 L830 812"/>
+  <text class="lbl-o" x="856" y="832">模型回答（可选）</text>
+
+  <text class="note" x="470" y="1040">说明：本实现为关键词匹配 + 加权排序的本地检索，不是向量检索、知识图谱或完整 RAG；模型接口仅在配置启用时条件调用，未配置或失败一律降级离线模板。</text>
+</svg>

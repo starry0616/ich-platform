@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" font-family="'Noto Serif SC','Songti SC','SimSun',serif">
+  <defs>
+    <linearGradient id="bBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#34556b"/>
+      <stop offset="1" stop-color="#233948"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="600" fill="url(#bBg)"/>
+
+  <!-- 淡水波纹底饰 -->
+  <g fill="none" stroke="#e6c97a" stroke-opacity="0.12" stroke-width="2">
+    <path d="M70 160 q36 -26 72 0 q36 26 72 0"/>
+    <path d="M560 450 q36 -26 72 0 q36 26 72 0"/>
+    <path d="M120 420 q28 -20 56 0 q28 20 56 0"/>
+    <path d="M520 150 q28 -20 56 0 q28 20 56 0"/>
+  </g>
+
+  <!-- 外框 -->
+  <rect x="24" y="24" width="752" height="552" fill="none" stroke="#e6c97a" stroke-opacity="0.40" stroke-width="2"/>
+  <rect x="36" y="36" width="728" height="528" fill="none" stroke="#e6c97a" stroke-opacity="0.18" stroke-width="1"/>
+
+  <!-- 四角角标 -->
+  <g fill="none" stroke="#e6c97a" stroke-opacity="0.6" stroke-width="3" stroke-linecap="square">
+    <path d="M56 96 V56 H96"/>
+    <path d="M744 96 V56 H704"/>
+    <path d="M56 504 V544 H96"/>
+    <path d="M744 504 V544 H704"/>
+  </g>
+
+  <!-- 中央双圆环 -->
+  <circle cx="400" cy="258" r="118" fill="none" stroke="#e6c97a" stroke-width="3"/>
+  <circle cx="400" cy="258" r="104" fill="none" stroke="#e6c97a" stroke-opacity="0.30" stroke-width="1.5"/>
+
+  <text x="400" y="292" text-anchor="middle" font-size="96" fill="#faf6f0" font-weight="700">海</text>
+
+  <!-- 门类标签 -->
+  <g>
+    <rect x="276" y="392" width="248" height="40" rx="20" fill="#e6c97a" fill-opacity="0.12" stroke="#e6c97a" stroke-opacity="0.40"/>
+    <text x="400" y="418" text-anchor="middle" font-size="20" fill="#e6c97a" letter-spacing="2">传统音乐 · 国家级非遗</text>
+  </g>
+
+  <text x="400" y="486" text-anchor="middle" font-size="40" fill="#faf6f0" font-weight="700" letter-spacing="6">彝族海菜腔</text>
+  <text x="400" y="536" text-anchor="middle" font-size="16" fill="#c9b79c" letter-spacing="3">非遗项目 · 占位示意图</text>
+</svg>

@@ -1,0 +1,165 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1480" height="1120" viewBox="0 0 1480 1120" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <rect x="0" y="0" width="1480" height="1120" fill="#ffffff"/>
+  <defs>
+    <style>
+      .ext{fill:#eef3f8;stroke:#3d6488;stroke-width:1.4;}
+      .ext-t{fill:#1f3a5f;font-size:14px;font-weight:bold;}
+      .ext-s{fill:#5a6b78;font-size:11.5px;}
+      .proc{fill:#eaf3ec;stroke:#4a7a4e;stroke-width:1.6;}
+      .proc-t{fill:#2f5d34;font-size:13.5px;font-weight:bold;}
+      .proc-s{fill:#3f6b45;font-size:11.5px;}
+      .store{fill:#fbf6e9;stroke:#b89a55;stroke-width:1.4;}
+      .store-t{fill:#6b5626;font-size:12.5px;font-weight:bold;}
+      .store-s{fill:#7a6a3f;font-size:11px;}
+      .flow{stroke:#6b7d8a;stroke-width:1.3;fill:none;marker-end:url(#a3);}
+      .flow-o{stroke:#9a8a5a;stroke-width:1.3;fill:none;stroke-dasharray:7 5;marker-end:url(#a3o);}
+      .bus{stroke:#9db0bd;stroke-width:1;fill:none;}
+      .lbl{fill:#22303c;font-size:11.5px;}
+      .lbl-o{fill:#7a6428;font-size:11px;}
+      .note{fill:#5a6b78;font-size:11px;}
+    </style>
+    <marker id="a3" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L7,3 L0,6 Z" fill="#6b7d8a"/>
+    </marker>
+    <marker id="a3o" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L7,3 L0,6 Z" fill="#9a8a5a"/>
+    </marker>
+  </defs>
+
+  <rect class="ext" x="30" y="110" width="196" height="150" rx="4"/>
+  <text class="ext-t" x="128" y="152" text-anchor="middle">E1 公众用户</text>
+  <text class="ext-s" x="128" y="178" text-anchor="middle">访客 / ROLE_USER</text>
+  <text class="ext-s" x="128" y="206" text-anchor="middle">浏览 · 报名 · 互动 · 提问</text>
+  <text class="ext-s" x="128" y="230" text-anchor="middle">注册 / 登录</text>
+
+  <rect class="ext" x="30" y="380" width="196" height="90" rx="4"/>
+  <text class="ext-t" x="128" y="416" text-anchor="middle">E2 认证传承人</text>
+  <text class="ext-s" x="128" y="440" text-anchor="middle">ROLE_INHERITOR</text>
+  <text class="ext-s" x="128" y="460" text-anchor="middle">投稿维护 · 名单 · 核销</text>
+
+  <rect class="ext" x="30" y="660" width="196" height="90" rx="4"/>
+  <text class="ext-t" x="128" y="696" text-anchor="middle">E3 平台管理员</text>
+  <text class="ext-s" x="128" y="720" text-anchor="middle">ROLE_ADMIN</text>
+  <text class="ext-s" x="128" y="740" text-anchor="middle">审核 · 管理 · 配置</text>
+
+  <rect x="30" y="930" width="196" height="80" rx="4" fill="#f6f1e6" stroke="#b39a5f" stroke-width="1.4" stroke-dasharray="8 5"/>
+  <text class="ext-t" x="128" y="962" text-anchor="middle" fill="#7a6428">E4 可选大模型</text>
+  <text class="ext-s" x="128" y="986" text-anchor="middle">仅 ICH_AI_ENABLED=true</text>
+
+  <rect class="proc" x="400" y="86" width="300" height="60" rx="10"/>
+  <text class="proc-t" x="550" y="112" text-anchor="middle">P1 账号认证与权限校验</text>
+  <text class="proc-s" x="550" y="132" text-anchor="middle">注册/登录·JWT 签发刷新·资料密码·鉴权</text>
+
+  <rect class="proc" x="400" y="206" width="300" height="60" rx="10"/>
+  <text class="proc-t" x="550" y="232" text-anchor="middle">P2 非遗资源查询展示</text>
+  <text class="proc-s" x="550" y="252" text-anchor="middle">项目/类别/传承人/资讯/活动检索与详情</text>
+
+  <rect class="proc" x="400" y="326" width="300" height="60" rx="10"/>
+  <text class="proc-t" x="550" y="352" text-anchor="middle">P3 传承人内容投稿维护</text>
+  <text class="proc-s" x="550" y="372" text-anchor="middle">本人项目/资讯/活动提交修改·归属校验</text>
+
+  <rect class="proc" x="400" y="446" width="300" height="60" rx="10"/>
+  <text class="proc-t" x="550" y="472" text-anchor="middle">P4 活动报名与状态处理</text>
+  <text class="proc-s" x="550" y="492" text-anchor="middle">报名/取消·乐观锁扣减名额·核销</text>
+
+  <rect class="proc" x="400" y="566" width="300" height="60" rx="10"/>
+  <text class="proc-t" x="550" y="592" text-anchor="middle">P5 用户互动处理</text>
+  <text class="proc-s" x="550" y="612" text-anchor="middle">收藏/点赞/评论回复/举报·幂等切换</text>
+
+  <rect class="proc" x="400" y="686" width="300" height="60" rx="10"/>
+  <text class="proc-t" x="550" y="712" text-anchor="middle">P6 后台管理与审核</text>
+  <text class="proc-s" x="550" y="732" text-anchor="middle">审核/用户/评论举报/类别推荐位/日志</text>
+
+  <rect class="proc" x="400" y="806" width="300" height="60" rx="10"/>
+  <text class="proc-t" x="550" y="832" text-anchor="middle">P7 AI 辅助问答处理</text>
+  <text class="proc-s" x="550" y="852" text-anchor="middle">关键词检索·加权排序·可选模型·离线回退</text>
+
+  <rect class="proc" x="400" y="926" width="300" height="60" rx="10"/>
+  <text class="proc-t" x="550" y="952" text-anchor="middle">P8 媒体资源处理</text>
+  <text class="proc-s" x="550" y="972" text-anchor="middle">白名单校验·大小限制·落盘与登记</text>
+
+  <path class="bus" d="M226 185 L290 185 L290 836"/>
+  <path class="flow" d="M290 116 L400 116"/>
+  <text class="lbl" x="298" y="110">登录/注册·资料维护</text>
+  <path class="flow" d="M290 236 L400 236"/>
+  <text class="lbl" x="298" y="230">浏览·检索请求</text>
+  <path class="flow" d="M290 476 L400 476"/>
+  <text class="lbl" x="298" y="470">报名/取消申请</text>
+  <path class="flow" d="M290 596 L400 596"/>
+  <text class="lbl" x="298" y="590">收藏点赞·评论举报</text>
+  <path class="flow" d="M290 836 L400 836"/>
+  <text class="lbl" x="298" y="830">提问·答案反馈</text>
+
+  <path class="flow" d="M226 425 L400 356"/>
+  <text class="lbl" x="240" y="398">投稿/修改·名单·核销</text>
+  <path class="flow" d="M226 705 L400 716"/>
+  <text class="lbl" x="240" y="698">审核·管理配置</text>
+
+  <rect class="store" x="1080" y="86" width="360" height="58" rx="6"/>
+  <text class="store-t" x="1096" y="110">D1 用户权限库</text>
+  <text class="store-s" x="1096" y="130">sys_user · sys_role · sys_login_log</text>
+
+  <rect class="store" x="1080" y="186" width="360" height="72" rx="6"/>
+  <text class="store-t" x="1096" y="210">D2 非遗资源库</text>
+  <text class="store-s" x="1096" y="230">ich_project · ich_category · ich_inheritor</text>
+  <text class="store-s" x="1096" y="248">ich_project_inheritor(只读展示) · ich_project_media</text>
+
+  <rect class="store" x="1080" y="292" width="360" height="58" rx="6"/>
+  <text class="store-t" x="1096" y="316">D3 资讯库</text>
+  <text class="store-s" x="1096" y="336">cms_article · cms_article_category</text>
+
+  <rect class="store" x="1080" y="392" width="360" height="58" rx="6"/>
+  <text class="store-t" x="1096" y="416">D4 活动库</text>
+  <text class="store-s" x="1096" y="436">ich_activity · act_signup</text>
+
+  <rect class="store" x="1080" y="492" width="360" height="58" rx="6"/>
+  <text class="store-t" x="1096" y="516">D5 互动库</text>
+  <text class="store-s" x="1096" y="536">interaction · interaction_report</text>
+
+  <rect class="store" x="1080" y="592" width="360" height="52" rx="6"/>
+  <text class="store-t" x="1096" y="616">D6 消息库</text>
+  <text class="store-s" x="1096" y="634">sys_message</text>
+
+  <rect class="store" x="1080" y="692" width="360" height="72" rx="6"/>
+  <text class="store-t" x="1096" y="716">D7 知识库与问答</text>
+  <text class="store-s" x="1096" y="736">ai_knowledge · ai_knowledge_chunk · ai_chat</text>
+  <text class="store-s" x="1096" y="754">（当前召回直接读取 ai_knowledge 主表）</text>
+
+  <rect class="store" x="1080" y="812" width="360" height="58" rx="6"/>
+  <text class="store-t" x="1096" y="836">D8 后台配置与日志</text>
+  <text class="store-s" x="1096" y="856">sys_banner · sys_audit_log</text>
+
+  <path class="flow" d="M700 116 L1080 116"/>
+  <text class="lbl" x="820" y="108">账号/角色/凭证读写</text>
+  <path class="flow" d="M700 232 L1080 222"/>
+  <text class="lbl" x="820" y="214">项目/类别/传承人/关联读取</text>
+  <path class="flow" d="M700 252 L1080 322"/>
+  <text class="lbl" x="820" y="296">资讯读取</text>
+  <path class="flow" d="M700 356 L1080 250"/>
+  <text class="lbl" x="800" y="346">本人项目/媒体写入</text>
+  <path class="flow" d="M700 372 L1080 332"/>
+  <text class="lbl" x="800" y="378">本人资讯写入</text>
+  <path class="flow" d="M700 378 L1080 416"/>
+  <text class="lbl" x="800" y="408">本人活动写入</text>
+  <path class="flow" d="M700 476 L1080 418"/>
+  <text class="lbl" x="800" y="466">报名记录·名额扣减·核销</text>
+  <path class="flow" d="M700 592 L1080 520"/>
+  <text class="lbl" x="800" y="586">互动/举报读写</text>
+  <path class="flow" d="M700 608 L1080 618"/>
+  <text class="lbl" x="800" y="606">回复通知写入</text>
+  <path class="flow" d="M700 832 L1080 728"/>
+  <text class="lbl" x="800" y="812">知识库检索·问答落库</text>
+  <path class="flow" d="M700 956 L1080 252"/>
+  <text class="lbl" x="720" y="946">媒体文件登记(ich_project_media)</text>
+  <path class="flow" d="M700 716 L1080 836"/>
+  <text class="lbl" x="800" y="726">推荐位/审核记录读写</text>
+  <path class="flow" d="M700 730 L1080 120"/>
+  <text class="lbl" x="900" y="700">用户/角色管理</text>
+
+  <path class="flow-o" d="M226 960 L400 852"/>
+  <text class="lbl-o" x="240" y="930">知识库上下文（可选）</text>
+  <path class="flow-o" d="M400 862 L226 986"/>
+  <text class="lbl-o" x="240" y="1006">模型回答（失败/未配置回退离线模板）</text>
+
+  <text class="note" x="400" y="1040">注：P6 后台管理对 D2/D3/D4/D5 同样具有审核/置顶/屏蔽/下架的管理读写权限（ADMIN），为避免放射连线未逐条画出；两库均无物理外键，关系由业务层维护。</text>
+</svg>

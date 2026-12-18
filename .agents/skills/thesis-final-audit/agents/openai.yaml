@@ -1,0 +1,7 @@
+interface:
+  display_name: "Thesis Final Audit"
+  short_description: "Chapter-by-chapter school rubric, source-truth, DB, citation, and format audit"
+  brand_color: "#065F46"
+  default_prompt: "Use $thesis-final-audit to run a read-only chapter-by-chapter acceptance audit of my graduation thesis against school rules and real project code."
+policy:
+  allow_implicit_invocation: true

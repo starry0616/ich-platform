@@ -1,0 +1,30 @@
+{
+  "round": "前端UI重设计-第四轮-后台馆务台账去模板化",
+  "date": "2026-12-18",
+  "viewport": { "desktop": "1440x900", "mobile": "390x844" },
+  "backend": "H2 演示库（mvn -o spring-boot:run -Dspring-boot.run.profiles=h2）",
+  "account": "admin / 123456",
+  "screenshots": "preview/ui-redesign/round4-impl/final/：桌面 12 张（18–21d）+ 移动 8 张（m-19…m-21d）",
+  "metrics": {
+    "desktop_1440": { "pages": 12, "consoleErrors": 0, "failedHttpRequests": 0, "overflowX": 0, "brokenImages": 0, "overscaledImages": 0 },
+    "mobile_390": { "pages": 8, "consoleErrors": 0, "failedHttpRequests": 0, "overflowX": 0, "brokenImages": 0, "overscaledImages": 0 }
+  },
+  "functional": {
+    "pagination": "项目台账第 1 页首行 #14，切第 2 页返回 #4–#1，计数「共 14 条，每页 10 条」",
+    "createAuditDelete": "抽屉录入「台账验收样例项目」→ 进入待审卷宗 → 通过入藏 → 台账检索到 #15（已发布）→ 删除成功",
+    "search": "项目名称关键词「台账」命中 1 条",
+    "articleTop": "撤下头条 / 设为头条 往返一次，状态恢复为头条",
+    "build": "npm run build 通过（首次 16.51s；动效补充后 18.93s，0 报错）",
+    "motion": {
+      "front": "项目展线 / 活动流程 / 传承人年表 v-reveal.seq 终态 opacity 1；活动流程竖线 scaleY 1；三页序厅 hero-zoom 运行中",
+      "admin": "12 页题头文武线终态 scaleX(1)；页签朱砂线宽度与当前页签一致（29 / 57px），切换后约 400ms 单调滑到位、不回跳；换页 out-in 过渡无控制台告警",
+      "reducedMotion": "motion.css 全局降级覆盖新增关键帧；.reveal-seq 子项在 reduced-motion 下强制可见",
+      "note": "后台窗口会触发 Chromium rAF 节流（过渡停在起始值），复拍需 bringToFront 或强制出帧"
+    }
+  },
+  "notes": [
+    "数据概览「馆藏门类分布」原调用不存在的 /admin/stats/category-distribution，已改为 /admin/stats/category 并验证返回 10 个门类分布",
+    "后台项目列表默认按 sort_no 排序，新建记录不一定落在「全部」第 1 页，需用检索或切页查看",
+    "资讯置顶/取消置顶未写入操作日志（切换后操作流水仍为 0 条），属后端审计覆盖范围，待确认"
+  ]
+}

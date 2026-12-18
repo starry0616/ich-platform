@@ -1,0 +1,7 @@
+interface:
+  display_name: "Database E-R Design"
+  short_description: "Parse SQL DDL, verify 1-to-1 E-R parity, and export editable ER diagrams"
+  brand_color: "#B45309"
+  default_prompt: "Use $database-er-design to parse sql/00_schema.sql, verify 1-to-1 E-R and table parity, and generate editable ER artifacts."
+policy:
+  allow_implicit_invocation: true

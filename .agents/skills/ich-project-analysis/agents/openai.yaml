@@ -1,0 +1,7 @@
+interface:
+  display_name: "ICH Project Analysis"
+  short_description: "Extract real Spring Boot + Vue facts, APIs, flows, and test counts"
+  brand_color: "#991B1B"
+  default_prompt: "Use $ich-project-analysis to inspect the real Spring Boot and Vue source code and produce verified technical facts for my thesis."
+policy:
+  allow_implicit_invocation: true
