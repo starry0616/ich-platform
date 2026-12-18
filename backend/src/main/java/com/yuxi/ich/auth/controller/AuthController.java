@@ -49,8 +49,8 @@ public class AuthController {
     public Result<LoginResponse> refresh(
             @RequestParam(value = "refreshToken", required = false) String refreshToken,
             @RequestHeader(value = "X-Refresh-Token", required = false) String headerToken) {
-        String token = (refreshToken != null && !refreshToken.isBlank())
-                ? refreshToken : headerToken;
+        String token = (headerToken != null && !headerToken.isBlank())
+                ? headerToken : refreshToken;
         return Result.success(authService.refresh(token));
     }
 
@@ -65,8 +65,8 @@ public class AuthController {
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestParam(value = "refreshToken", required = false) String refreshParam,
             @RequestHeader(value = "X-Refresh-Token", required = false) String refreshHeader) {
-        String refreshToken = (refreshParam != null && !refreshParam.isBlank())
-                ? refreshParam : refreshHeader;
+        String refreshToken = (refreshHeader != null && !refreshHeader.isBlank())
+                ? refreshHeader : refreshParam;
         authService.logout(authorization, refreshToken);
         return Result.success("已退出登录", null);
     }

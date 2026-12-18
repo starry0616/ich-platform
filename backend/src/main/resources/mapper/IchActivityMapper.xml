@@ -26,10 +26,10 @@
                 AND (a.title LIKE CONCAT('%', #{q.keyword}, '%')
                      OR a.address LIKE CONCAT('%', #{q.keyword}, '%'))
             </if>
-            <!-- 公开端只返回报名中(status=1)的正常活动；待审核0、驳回/取消5均不展示。
-                 状态2/3/4（报名结束/进行中/已结束）当前无流转、无数据，不在公开集合内 -->
+            <!-- 公开端返回已通过审核的活动（1 报名中 / 2 报名结束 / 3 进行中 / 4 已结束）；
+                 待审核(0)与已取消(5)不对外展示；是否可报名由 onlyOpen 或 signup() 严格限制为 status = 1 -->
             <if test="q.onlyPublished != null and q.onlyPublished">
-                AND a.status = 1
+                AND a.status IN (1, 2, 3, 4)
             </if>
             <!-- 只返回当前仍可报名的活动 -->
             <if test="q.onlyOpen != null and q.onlyOpen">

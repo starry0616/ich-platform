@@ -24,7 +24,9 @@ CREATE TABLE sys_user (
   update_time     DATETIME     DEFAULT NULL,
   deleted         TINYINT      NOT NULL DEFAULT 0,
   PRIMARY KEY (id),
-  UNIQUE (username)
+  UNIQUE KEY uk_username (username),
+  INDEX idx_user_role (role_id),
+  INDEX idx_user_status (status)
 );
 
 DROP TABLE IF EXISTS sys_role;
@@ -76,7 +78,11 @@ CREATE TABLE ich_inheritor (
   update_time DATETIME     DEFAULT NULL,
   deleted     TINYINT      NOT NULL DEFAULT 0,
   PRIMARY KEY (id),
-  UNIQUE (cert_no)
+  UNIQUE KEY uk_cert_no (cert_no),
+  INDEX idx_inh_name (name),
+  INDEX idx_inh_region (region),
+  INDEX idx_inh_level (level),
+  INDEX idx_inh_cert_status (cert_status)
 );
 
 DROP TABLE IF EXISTS ich_project;
@@ -106,7 +112,13 @@ CREATE TABLE ich_project (
   update_time     DATETIME     DEFAULT NULL,
   deleted         TINYINT      NOT NULL DEFAULT 0,
   PRIMARY KEY (id),
-  UNIQUE (project_code)
+  UNIQUE KEY uk_project_code (project_code),
+  INDEX idx_proj_name (project_name),
+  INDEX idx_proj_category (category_id),
+  INDEX idx_proj_region (region),
+  INDEX idx_proj_level (level),
+  INDEX idx_proj_audit (audit_status),
+  INDEX idx_proj_batch (batch_no)
 );
 
 DROP TABLE IF EXISTS ich_project_inheritor;
@@ -146,11 +158,15 @@ CREATE TABLE cms_article (
   audit_status TINYINT      NOT NULL DEFAULT 0,
   audit_remark VARCHAR(255) DEFAULT NULL,
   view_count   INT          NOT NULL DEFAULT 0,
+  favorite_count INT       NOT NULL DEFAULT 0,
   publish_time DATETIME     DEFAULT NULL,
   create_time  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   update_time  DATETIME     DEFAULT NULL,
   deleted      TINYINT      NOT NULL DEFAULT 0,
-  PRIMARY KEY (id)
+  PRIMARY KEY (id),
+  INDEX idx_art_category (category_id),
+  INDEX idx_art_audit (audit_status),
+  INDEX idx_art_publish (publish_time)
 );
 
 -- ---------------- 活动组织 ----------------
@@ -178,7 +194,10 @@ CREATE TABLE ich_activity (
   create_time     DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP,
   update_time     DATETIME       DEFAULT NULL,
   deleted         TINYINT        NOT NULL DEFAULT 0,
-  PRIMARY KEY (id)
+  PRIMARY KEY (id),
+  INDEX idx_act_status (status),
+  INDEX idx_act_start (start_time),
+  INDEX idx_act_project (project_id)
 );
 
 DROP TABLE IF EXISTS act_signup;
@@ -199,9 +218,10 @@ CREATE TABLE act_signup (
   create_time    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   deleted        TINYINT      NOT NULL DEFAULT 0,
   PRIMARY KEY (id),
-  UNIQUE (signup_no),
+  UNIQUE KEY uk_signup_no (signup_no),
   -- 同一用户对同一活动只能有一条有效报名记录，从数据层杜绝重复报名
-  UNIQUE (activity_id, user_id)
+  UNIQUE KEY uk_act_user (activity_id, user_id),
+  INDEX idx_signup_user (user_id)
 );
 
 -- ---------------- 用户互动 ----------------
@@ -224,7 +244,9 @@ CREATE TABLE interaction (
   -- 与「评论」（列表式，同一用户可对同一目标发多条）；
   -- 建唯一索引会导致第二条评论撞唯一键失败。
   -- 开关式互动的幂等由业务层「先查后写」保证（InteractionService#toggle）。
-  INDEX idx_user_target_type (user_id, target_type, target_id, type)
+  INDEX idx_user_target_type (user_id, target_type, target_id, type),
+  INDEX idx_inter_target (target_type, target_id),
+  INDEX idx_inter_user (user_id)
 );
 
 -- ============================================================================
@@ -395,7 +417,7 @@ DROP TABLE IF EXISTS ai_knowledge;
 CREATE TABLE ai_knowledge (
   id           BIGINT        NOT NULL AUTO_INCREMENT,
   title        VARCHAR(200)  NOT NULL,
-  source_type  TINYINT       NOT NULL COMMENT '1非遗项目 2传承人 3资讯 4政策/术语',
+  source_type  TINYINT       NOT NULL COMMENT '1非遗项目 2传承人 3资讯 4政策/术语 5平台功能说明',
   source_id    BIGINT        DEFAULT NULL,
   category_id  BIGINT        DEFAULT NULL,
   region       VARCHAR(120)  DEFAULT NULL,
@@ -436,6 +458,8 @@ CREATE TABLE ai_chat (
   review_status TINYINT       NOT NULL DEFAULT 0 COMMENT '0未复核 1通过 2标记问题',
   token_used    INT           NOT NULL DEFAULT 0,
   cost_ms       INT           NOT NULL DEFAULT 0,
+  source_mode   VARCHAR(20)  NOT NULL DEFAULT 'NONE' COMMENT 'MODEL/TEMPLATE/MODEL_GENERAL/NONE',
+  answer_domain VARCHAR(20)  DEFAULT NULL COMMENT 'KB/PLATFORM/GENERAL/CHAT',
   create_time   DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
   update_time   DATETIME      DEFAULT NULL,
   deleted       TINYINT       NOT NULL DEFAULT 0,
@@ -443,4 +467,28 @@ CREATE TABLE ai_chat (
   INDEX idx_user (user_id),
   INDEX idx_session (session_id),
   INDEX idx_time (create_time)
+);
+
+-- ---------------- AI 模型运行时配置（后台可维护，单行记录） ----------------
+DROP TABLE IF EXISTS ai_model_config;
+CREATE TABLE ai_model_config (
+  id                  BIGINT       NOT NULL AUTO_INCREMENT,
+  provider_code       VARCHAR(32)  NOT NULL DEFAULT 'glm' COMMENT 'glm / siliconflow / custom',
+  base_url            VARCHAR(255) DEFAULT NULL COMMENT 'OpenAI 兼容接口地址',
+  model_name          VARCHAR(100) DEFAULT NULL,
+  -- 以下两列已废弃：API Key 仅保存在后端运行时内存，不再落库；列保留仅为兼容历史表结构，代码不再读写
+  api_key_ciphertext  VARCHAR(512) DEFAULT NULL COMMENT '已废弃（原 AES-GCM 密文），Key 仅内存保存',
+  api_key_masked      VARCHAR(64)  DEFAULT NULL COMMENT '已废弃（原脱敏展示串），Key 仅内存保存',
+  enabled             TINYINT      NOT NULL DEFAULT 0 COMMENT '0 停用离线 1 启用模型',
+  temperature         DECIMAL(3,2) NOT NULL DEFAULT 0.30,
+  max_tokens          INT          NOT NULL DEFAULT 800,
+  max_history         INT          NOT NULL DEFAULT 4,
+  last_test_stage     VARCHAR(32)  DEFAULT NULL,
+  last_test_message   VARCHAR(255) DEFAULT NULL,
+  last_test_time      DATETIME     DEFAULT NULL,
+  update_by           BIGINT       DEFAULT NULL,
+  create_time         DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  update_time         DATETIME     DEFAULT NULL,
+  deleted             TINYINT      NOT NULL DEFAULT 0,
+  PRIMARY KEY (id)
 );

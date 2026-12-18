@@ -24,7 +24,7 @@ CREATE TABLE `sys_user` (
   `phone`           VARCHAR(20)  DEFAULT NULL            COMMENT '手机号',
   `email`           VARCHAR(100) DEFAULT NULL            COMMENT '电子邮箱',
   `real_name`       VARCHAR(50)  DEFAULT NULL            COMMENT '真实姓名',
-  `id_card`         VARCHAR(255) DEFAULT NULL            COMMENT '证件号码（加密存储）',
+  `id_card`         VARCHAR(255) DEFAULT NULL            COMMENT '证件号码（存储证件号，接口/后台列表展示时脱敏处理）',
   `role_id`         BIGINT       DEFAULT NULL            COMMENT '角色标识',
   `status`          TINYINT      NOT NULL DEFAULT 1      COMMENT '账号状态 0禁用 1正常',
   `last_login_time` DATETIME     DEFAULT NULL            COMMENT '最近登录时间',
@@ -233,6 +233,7 @@ CREATE TABLE `cms_article` (
   `audit_status`  TINYINT      NOT NULL DEFAULT 0 COMMENT '0待审核 1已发布 2已下架 3已驳回',
   `audit_remark`  VARCHAR(255) DEFAULT NULL,
   `view_count`    INT          NOT NULL DEFAULT 0,
+  `favorite_count` INT         NOT NULL DEFAULT 0,
   `publish_time`  DATETIME     DEFAULT NULL,
   `create_time`   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `update_time`   DATETIME     DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
@@ -376,7 +377,7 @@ DROP TABLE IF EXISTS `ai_knowledge`;
 CREATE TABLE `ai_knowledge` (
   `id`           BIGINT       NOT NULL AUTO_INCREMENT,
   `title`        VARCHAR(200) NOT NULL,
-  `source_type`  TINYINT      NOT NULL COMMENT '1非遗项目 2传承人 3资讯 4政策/术语',
+  `source_type`  TINYINT      NOT NULL COMMENT '1非遗项目 2传承人 3资讯 4政策/术语 5平台功能说明',
   `source_id`    BIGINT       DEFAULT NULL,
   `category_id`  BIGINT       DEFAULT NULL COMMENT '检索过滤用元数据',
   `region`       VARCHAR(120) DEFAULT NULL COMMENT '检索过滤用元数据',
@@ -417,6 +418,8 @@ CREATE TABLE `ai_chat` (
   `review_status` TINYINT       NOT NULL DEFAULT 0 COMMENT '0未复核 1通过 2标记问题',
   `token_used`    INT           NOT NULL DEFAULT 0,
   `cost_ms`       INT           NOT NULL DEFAULT 0,
+  `source_mode`   VARCHAR(20)  NOT NULL DEFAULT 'NONE' COMMENT '回答通道：MODEL/TEMPLATE/MODEL_GENERAL/NONE',
+  `answer_domain` VARCHAR(20)  DEFAULT NULL COMMENT '资料域：KB/PLATFORM/GENERAL/CHAT',
   `create_time`   DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `update_time`   DATETIME      DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
   `deleted`       TINYINT       NOT NULL DEFAULT 0,
@@ -479,6 +482,29 @@ CREATE TABLE `user_browse_history` (
   UNIQUE KEY `uk_user_target` (`user_id`, `target_type`, `target_id`),
   KEY `idx_user_time` (`user_id`, `last_view_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户浏览历史表';
+
+DROP TABLE IF EXISTS `ai_model_config`;
+CREATE TABLE `ai_model_config` (
+  `id`                  BIGINT       NOT NULL AUTO_INCREMENT,
+  `provider_code`       VARCHAR(32)  NOT NULL DEFAULT 'glm' COMMENT 'glm / siliconflow / custom',
+  `base_url`            VARCHAR(255) DEFAULT NULL COMMENT 'OpenAI 兼容接口地址',
+  `model_name`         VARCHAR(100) DEFAULT NULL,
+  -- 以下两列已废弃：API Key 仅保存在后端运行时内存，不再落库；列保留仅为兼容历史表结构，代码不再读写
+  `api_key_ciphertext`  VARCHAR(512) DEFAULT NULL COMMENT '已废弃（原 AES-GCM 密文），Key 仅内存保存',
+  `api_key_masked`      VARCHAR(64)  DEFAULT NULL COMMENT '已废弃（原脱敏展示串），Key 仅内存保存',
+  `enabled`             TINYINT      NOT NULL DEFAULT 0 COMMENT '0 停用离线 1 启用模型',
+  `temperature`         DECIMAL(3,2) NOT NULL DEFAULT 0.30,
+  `max_tokens`          INT          NOT NULL DEFAULT 800,
+  `max_history`         INT          NOT NULL DEFAULT 4,
+  `last_test_stage`     VARCHAR(32)  DEFAULT NULL,
+  `last_test_message`   VARCHAR(255) DEFAULT NULL,
+  `last_test_time`      DATETIME     DEFAULT NULL,
+  `update_by`           BIGINT       DEFAULT NULL,
+  `create_time`         DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `update_time`         DATETIME     DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
+  `deleted`             TINYINT      NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI 模型运行时配置表';
 
 
 -- ---------------------------------------------------------------------------

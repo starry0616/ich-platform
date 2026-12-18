@@ -7,6 +7,7 @@ import com.yuxi.ich.article.entity.CmsArticle;
 import com.yuxi.ich.article.mapper.CmsArticleMapper;
 import com.yuxi.ich.common.constant.StatusConstants;
 import com.yuxi.ich.common.exception.BizException;
+import com.yuxi.ich.common.query.BaseQuery;
 import com.yuxi.ich.common.response.PageResult;
 import com.yuxi.ich.common.response.ResultCode;
 import com.yuxi.ich.inheritor.entity.IchInheritor;
@@ -139,8 +140,8 @@ public class InteractionService {
     /**
      * 维护目标对象上的计数字段。
      *
-     * <p>用 SQL 原地增减避免并发丢失更新。目前只有项目表维护 favorite_count，
-     * 资讯、活动、传承人暂无收藏计数字段，仅记录互动关系、不更新计数（按需再扩展）。
+     * <p>用 SQL 原地增减避免并发丢失更新。目前项目表（ich_project）与资讯表（cms_article）
+     * 维护 favorite_count；活动、传承人暂不维护收藏冗余计数字段，仅记录互动关系。
      */
     private void changeCounter(Integer targetType, Long targetId, int type, int delta) {
         if (type != StatusConstants.Interaction.TYPE_FAVORITE) {
@@ -151,8 +152,10 @@ public class InteractionService {
                     .setSql("favorite_count = GREATEST(favorite_count + (" + delta + "), 0)")
                     .eq(IchProject::getId, targetId));
         } else if (targetType == StatusConstants.Interaction.TARGET_ARTICLE) {
-            // cms_article 暂未设计收藏计数字段，如需统计可在表中补列
-            log.debug("资讯收藏计数暂未维护：articleId={}", targetId);
+            // cms_article 收藏计数更新
+            articleMapper.update(null, Wrappers.<CmsArticle>lambdaUpdate()
+                    .setSql("favorite_count = GREATEST(favorite_count + (" + delta + "), 0)")
+                    .eq(CmsArticle::getId, targetId));
         }
     }
 
@@ -255,11 +258,15 @@ public class InteractionService {
     public PageResult<Interaction> comments(Integer targetType, Long targetId,
                                             long pageNum, long pageSize) {
         checkTargetType(targetType);
-        long offset = (pageNum - 1) * pageSize;
+        // 公开评论读取同样要求目标公开可见：未发布/已删除/不存在一律按不存在处理，避免泄露评论
+        checkTargetExists(targetType, targetId, true);
+        long safeNum = BaseQuery.normalizePageNum(pageNum);
+        long safeSize = BaseQuery.normalizePageSize(pageSize);
+        long offset = BaseQuery.safeOffset(safeNum, safeSize);
         List<Interaction> records =
-                interactionMapper.selectComments(targetType, targetId, offset, pageSize);
+                interactionMapper.selectComments(targetType, targetId, offset, safeSize);
         long total = interactionMapper.countComments(targetType, targetId);
-        return new PageResult<>(total, records, pageNum, pageSize);
+        return new PageResult<>(total, records, safeNum, safeSize);
     }
 
     /**
@@ -307,11 +314,13 @@ public class InteractionService {
     /** 我的收藏列表（跨项目与资讯） */
     public PageResult<Interaction> myFavorites(long pageNum, long pageSize) {
         Long userId = SecurityUtils.getUserId();
-        long offset = (pageNum - 1) * pageSize;
+        long safeNum = BaseQuery.normalizePageNum(pageNum);
+        long safeSize = BaseQuery.normalizePageSize(pageSize);
+        long offset = BaseQuery.safeOffset(safeNum, safeSize);
         List<Interaction> records =
-                interactionMapper.selectMyFavorites(userId, offset, pageSize);
+                interactionMapper.selectMyFavorites(userId, offset, safeSize);
         long total = interactionMapper.countMyFavorites(userId);
-        return new PageResult<>(total, records, pageNum, pageSize);
+        return new PageResult<>(total, records, safeNum, safeSize);
     }
 
     // ==================== 级联清理 ====================
@@ -372,9 +381,9 @@ public class InteractionService {
                 if (activity == null) {
                     throw new BizException(ResultCode.NOT_FOUND, "活动不存在");
                 }
-                // 仅报名中(status=1)的活动允许公开互动；待审核0、驳回/取消5及其他非1状态
-                // （2/3/4 当前无流转）均按不存在处理，防止对已取消活动继续点赞/收藏/评论
-                if (onlyPublished && !Integer.valueOf(1).equals(activity.getStatus())) {
+                // 仅报名中(status=1)的活动允许公开互动与评论读取；
+                // 待审核(0)、已结束(4)、已取消(5)等非报名中状态按不存在处理（与安全加固口径一致）
+                if (onlyPublished && !Integer.valueOf(StatusConstants.Activity.ENROLLING).equals(activity.getStatus())) {
                     throw new BizException(ResultCode.NOT_FOUND, "活动不存在或未发布");
                 }
             }

@@ -1,6 +1,9 @@
 package com.yuxi.ich.admin.controller;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.yuxi.ich.common.query.BaseQuery;
+import com.yuxi.ich.common.response.PageUtil;
 import com.yuxi.ich.admin.service.AuditLogService;
 import com.yuxi.ich.common.exception.BizException;
 import com.yuxi.ich.common.response.PageResult;
@@ -49,7 +52,8 @@ public class AdminUserController {
             @RequestParam(value = "status", required = false) Integer status,
             @RequestParam(value = "pageNum", defaultValue = "1") long pageNum,
             @RequestParam(value = "pageSize", defaultValue = "10") long pageSize) {
-        long offset = (pageNum - 1) * pageSize;
+        long safeNum = BaseQuery.normalizePageNum(pageNum);
+        long safeSize = BaseQuery.normalizePageSize(pageSize);
         var query = Wrappers.<SysUser>lambdaQuery()
                 .and(keyword != null && !keyword.isBlank(),
                         w -> w.like(SysUser::getUsername, keyword)
@@ -57,16 +61,10 @@ public class AdminUserController {
                                 .or().like(SysUser::getPhone, keyword))
                 .eq(status != null, SysUser::getStatus, status)
                 .orderByDesc(SysUser::getCreateTime)
-                .last("LIMIT " + offset + ", " + pageSize);
-        var countQuery = Wrappers.<SysUser>lambdaQuery()
-                .and(keyword != null && !keyword.isBlank(),
-                        w -> w.like(SysUser::getUsername, keyword)
-                                .or().like(SysUser::getNickname, keyword)
-                                .or().like(SysUser::getPhone, keyword))
-                .eq(status != null, SysUser::getStatus, status);
-        List<SysUser> records = userMapper.selectList(query);
+                .orderByDesc(SysUser::getId);
+        Page<SysUser> page = userMapper.selectPage(new Page<>(safeNum, safeSize), query);
         // 列表接口不回传完整证件号/手机号，仅在内存对象上脱敏（不写库、不改全局序列化）
-        records.forEach(u -> {
+        page.getRecords().forEach(u -> {
             if (u.getIdCard() != null && !u.getIdCard().isBlank()) {
                 u.setIdCard(maskIdCard(u.getIdCard()));
             }
@@ -74,8 +72,7 @@ public class AdminUserController {
                 u.setPhone(maskPhone(u.getPhone()));
             }
         });
-        return Result.success(new PageResult<>(userMapper.selectCount(countQuery),
-                records, pageNum, pageSize));
+        return Result.success(PageUtil.of(page));
     }
 
     /** 证件号脱敏：保留前 3 位与后 3 位，中间以 * 代替（与个人资料页规则一致） */

@@ -9,6 +9,7 @@ import com.yuxi.ich.activity.mapper.ActSignupMapper;
 import com.yuxi.ich.activity.mapper.IchActivityMapper;
 import com.yuxi.ich.common.constant.StatusConstants;
 import com.yuxi.ich.common.exception.BizException;
+import com.yuxi.ich.common.query.BaseQuery;
 import com.yuxi.ich.common.response.PageResult;
 import com.yuxi.ich.common.response.ResultCode;
 import com.yuxi.ich.admin.service.AuditLogService;
@@ -20,6 +21,7 @@ import com.yuxi.ich.security.SecurityUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -91,11 +93,13 @@ public class ActivityService {
     }
 
     private PageResult<IchActivity> doPage(ActivityQueryParam query) {
-        long offset = (query.getPageNum() - 1) * query.getPageSize();
+        long safeNum = query.getPageNum();
+        long safeSize = query.getPageSize();
+        long offset = BaseQuery.safeOffset(safeNum, safeSize);
         List<IchActivity> records =
-                activityMapper.selectActivityPage(query, offset, query.getPageSize());
+                activityMapper.selectActivityPage(query, offset, safeSize);
         long total = activityMapper.countActivity(query);
-        return new PageResult<>(total, records, query.getPageNum(), query.getPageSize());
+        return new PageResult<>(total, records, safeNum, safeSize);
     }
 
     /**
@@ -108,9 +112,9 @@ public class ActivityService {
         if (activity == null) {
             throw new BizException(ResultCode.NOT_FOUND, "活动不存在");
         }
-        // 公开端仅放行报名中(status=1)：待审核0、驳回/取消5均按不存在处理，
-        // 防止普通用户凭活动 id 直接访问不可参与活动
-        if (onlyPublished && !Integer.valueOf(1).equals(activity.getStatus())) {
+        // 公开端放行已发布活动（1 报名中 / 2 报名结束 / 3 进行中 / 4 已结束）；
+        // 待审核(0)与已取消(5)按不存在处理，防止普通用户凭 id 直接访问未审核或已取消活动
+        if (onlyPublished && !StatusConstants.Activity.isPublicVisible(activity.getStatus())) {
             throw new BizException(ResultCode.NOT_FOUND, "活动不存在或未发布");
         }
         if (activity.getRemaining() == null) {
@@ -143,12 +147,23 @@ public class ActivityService {
         }
 
         // ---------- 前置校验 ----------
-        if (activity.getStatus() == null || activity.getStatus() != 1) {
-            throw new BizException(ResultCode.CONFLICT, "该活动当前不可报名");
+        Integer st = activity.getStatus();
+        if (st == null || st != StatusConstants.Activity.ENROLLING) {
+            String msg = switch (st == null ? -1 : st) {
+                case StatusConstants.Activity.ENROLL_CLOSED -> "该活动报名已截止";
+                case StatusConstants.Activity.ONGOING -> "该活动已开始，无法报名";
+                case StatusConstants.Activity.ENDED -> "该活动已结束，无法报名";
+                case StatusConstants.Activity.CANCELLED -> "该活动已取消，无法报名";
+                default -> "该活动当前不可报名";
+            };
+            throw new BizException(ResultCode.CONFLICT, msg);
         }
-        if (activity.getSignupDeadline() != null
-                && activity.getSignupDeadline().isBefore(LocalDateTime.now())) {
+        LocalDateTime now = LocalDateTime.now();
+        if (activity.getSignupDeadline() != null && activity.getSignupDeadline().isBefore(now)) {
             throw new BizException(ResultCode.CONFLICT, "报名已截止");
+        }
+        if (activity.getStartTime() != null && !activity.getStartTime().isAfter(now)) {
+            throw new BizException(ResultCode.CONFLICT, "该活动已开始，无法报名");
         }
         // 重复报名检查：
         // 只查「已报名/已核销」的生效记录；已取消（status=2）不算重复，
@@ -335,20 +350,24 @@ public class ActivityService {
     public PageResult<ActSignup> signupList(Long activityId, Integer status,
                                             long pageNum, long pageSize) {
         checkActivityHost(activityId);
-        long offset = (pageNum - 1) * pageSize;
+        long safeNum = BaseQuery.normalizePageNum(pageNum);
+        long safeSize = BaseQuery.normalizePageSize(pageSize);
+        long offset = BaseQuery.safeOffset(safeNum, safeSize);
         List<ActSignup> records =
-                signupMapper.selectByActivity(activityId, status, offset, pageSize);
+                signupMapper.selectByActivity(activityId, status, offset, safeSize);
         long total = signupMapper.countByActivity(activityId, status);
-        return new PageResult<>(total, records, pageNum, pageSize);
+        return new PageResult<>(total, records, safeNum, safeSize);
     }
 
     /** 我的报名列表 */
     public PageResult<ActSignup> mySignups(long pageNum, long pageSize) {
         Long userId = SecurityUtils.getUserId();
-        long offset = (pageNum - 1) * pageSize;
-        List<ActSignup> records = signupMapper.selectMySignups(userId, offset, pageSize);
+        long safeNum = BaseQuery.normalizePageNum(pageNum);
+        long safeSize = BaseQuery.normalizePageSize(pageSize);
+        long offset = BaseQuery.safeOffset(safeNum, safeSize);
+        List<ActSignup> records = signupMapper.selectMySignups(userId, offset, safeSize);
         long total = signupMapper.countMySignups(userId);
-        return new PageResult<>(total, records, pageNum, pageSize);
+        return new PageResult<>(total, records, safeNum, safeSize);
     }
 
     // ==================== 活动维护 ====================
@@ -444,6 +463,112 @@ public class ActivityService {
         auditLogService.record(AuditLogService.TARGET_ACTIVITY, id,
                 status == 1 ? AuditLogService.ACTION_PASS : AuditLogService.ACTION_REJECT,
                 remark);
+    }
+
+    /**
+     * 管理员手动维护已发布活动状态（1 报名中 / 2 报名结束 / 3 进行中 / 4 已结束 / 5 已取消）。
+     *
+     * <p>待审核(0)需通过 audit 接口审核通过后进入业务生命周期；已取消(5)不可逆转恢复。
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public void updateStatus(Long id, Integer status, String remark) {
+        if (status == null
+                || status < StatusConstants.Activity.ENROLLING
+                || status > StatusConstants.Activity.CANCELLED) {
+            throw new BizException(ResultCode.PARAM_ERROR,
+                    "活动状态取值只能是 1（报名中）、2（报名结束）、3（进行中）、4（已结束）或 5（已取消）");
+        }
+        IchActivity exist = activityMapper.selectById(id);
+        if (exist == null) {
+            throw new BizException(ResultCode.NOT_FOUND, "活动不存在");
+        }
+        Integer current = exist.getStatus();
+        if (current != null && current == StatusConstants.Activity.PENDING) {
+            throw new BizException(ResultCode.CONFLICT, "待审核活动请先执行审核操作");
+        }
+        if (current != null && current == StatusConstants.Activity.CANCELLED
+                && status != StatusConstants.Activity.CANCELLED) {
+            throw new BizException(ResultCode.CONFLICT, "已取消活动不可重新变更为其他状态");
+        }
+        if (status.equals(current)) {
+            return;
+        }
+        IchActivity update = new IchActivity();
+        update.setId(id);
+        update.setStatus(status);
+        if (remark != null && !remark.isBlank()) {
+            update.setAuditRemark(remark);
+        }
+        update.setVersion(exist.getVersion());
+        activityMapper.updateById(update);
+        auditLogService.record(AuditLogService.TARGET_ACTIVITY, id,
+                status == StatusConstants.Activity.CANCELLED
+                        ? AuditLogService.ACTION_REJECT : AuditLogService.ACTION_OTHER,
+                remark != null && !remark.isBlank() ? remark : "变更活动状态为 " + status);
+    }
+
+    /**
+     * 定时自动流转活动状态（幂等）：
+     * <ul>
+     *   <li>1（报名中）→ 2（报名结束）：到达或超过 signupDeadline</li>
+     *   <li>1/2 → 3（进行中）：到达或超过 startTime</li>
+     *   <li>1/2/3 → 4（已结束）：到达或超过 endTime</li>
+     *   <li>0（待审核）、4（已结束）、5（已取消）：永不被自动任务覆盖</li>
+     * </ul>
+     */
+    @Scheduled(
+            initialDelayString = "${ich.activity.status-sync-initial-delay-ms:60000}",
+            fixedDelayString = "${ich.activity.status-sync-interval-ms:60000}")
+    public void syncActivityStatuses() {
+        int updated = syncActivityStatusesAt(LocalDateTime.now());
+        if (updated > 0) {
+            log.info("活动状态自动流转完成，本轮更新 {} 条", updated);
+        }
+    }
+
+    /** 按指定时间点执行活动状态自动流转（幂等，便于单测确定性验证）。 */
+    @Transactional(rollbackFor = Exception.class)
+    public int syncActivityStatusesAt(LocalDateTime now) {
+        LocalDateTime reference = now == null ? LocalDateTime.now() : now;
+        List<IchActivity> candidates = activityMapper.selectList(
+                Wrappers.<IchActivity>lambdaQuery()
+                        .in(IchActivity::getStatus,
+                                StatusConstants.Activity.ENROLLING,
+                                StatusConstants.Activity.ENROLL_CLOSED,
+                                StatusConstants.Activity.ONGOING));
+        int updated = 0;
+        for (IchActivity act : candidates) {
+            Integer current = act.getStatus();
+            if (current == null) {
+                continue;
+            }
+            int target = computeTargetStatus(act, reference);
+            if (target > current) {
+                int rows = activityMapper.update(null,
+                        Wrappers.<IchActivity>lambdaUpdate()
+                                .set(IchActivity::getStatus, target)
+                                .eq(IchActivity::getId, act.getId())
+                                .eq(IchActivity::getStatus, current));
+                updated += rows;
+            }
+        }
+        return updated;
+    }
+
+    private int computeTargetStatus(IchActivity act, LocalDateTime now) {
+        int current = act.getStatus();
+        if (act.getEndTime() != null && !now.isBefore(act.getEndTime())) {
+            return StatusConstants.Activity.ENDED;
+        }
+        if (act.getStartTime() != null && !now.isBefore(act.getStartTime())) {
+            return StatusConstants.Activity.ONGOING;
+        }
+        if (current == StatusConstants.Activity.ENROLLING
+                && act.getSignupDeadline() != null
+                && !now.isBefore(act.getSignupDeadline())) {
+            return StatusConstants.Activity.ENROLL_CLOSED;
+        }
+        return current;
     }
 
     // ==================== 内部工具 ====================

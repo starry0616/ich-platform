@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
+  <defs>
+    <linearGradient id="bg42" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e4efe8"/>
+      <stop offset="1" stop-color="#efe6d6"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg42)"/>
+  <rect x="28" y="28" width="744" height="544" fill="none" stroke="#3d6b4f" stroke-opacity="0.35" stroke-width="2"/>
+  <rect x="40" y="40" width="720" height="520" fill="none" stroke="#c9a227" stroke-opacity="0.25" stroke-width="1"/>
+  <circle cx="210" cy="300" r="118" fill="none" stroke="#3d6b4f" stroke-opacity="0.5" stroke-width="3"/>
+  <circle cx="210" cy="300" r="100" fill="#f7f2ea" stroke="#c9a227" stroke-opacity="0.4"/>
+  <text x="210" y="338" text-anchor="middle" font-family="Noto Serif SC, Songti SC, SimSun, serif"
+        font-size="72" font-weight="700" fill="#3d6b4f">吴</text>
+  <rect x="360" y="196" rx="18" ry="18" fill="#3d6b4f" fill-opacity="0.10" stroke="#3d6b4f" stroke-opacity="0.35"/>
+  <text x="378" y="224" font-family="Noto Serif SC, Songti SC, SimSun, serif" font-size="18" letter-spacing="2" fill="#3d6b4f">传统体育游艺杂技</text>
+  <text x="360" y="300" text-anchor="start" font-family="Noto Serif SC, Songti SC, SimSun, serif"
+        font-size="34" font-weight="700" fill="#3a2c1f"><tspan x="430" dy="0">吴桥杂技</tspan></text>
+  <text x="40" y="560" font-family="Noto Serif SC, Songti SC, SimSun, serif" font-size="15" letter-spacing="2" fill="#8a7763">演示插画 · 非实景照片，不代表官方认证资料</text>
+</svg>

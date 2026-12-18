@@ -1,11 +1,14 @@
 package com.yuxi.ich;
 
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuxi.ich.activity.entity.IchActivity;
 import com.yuxi.ich.activity.mapper.IchActivityMapper;
 import com.yuxi.ich.inheritor.entity.IchInheritor;
 import com.yuxi.ich.inheritor.mapper.IchInheritorMapper;
+import com.yuxi.ich.project.entity.IchProject;
+import com.yuxi.ich.project.mapper.IchProjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -47,6 +50,9 @@ class InteractionModuleTests {
 
     @Autowired
     private IchActivityMapper activityMapper;
+
+    @Autowired
+    private IchProjectMapper projectMapper;
 
     private final ObjectMapper om = new ObjectMapper();
 
@@ -90,7 +96,14 @@ class InteractionModuleTests {
     @Test
     @DisplayName("N1. 收藏 → 取消 → 再收藏，状态正确切换且不报唯一键冲突")
     void favoriteToggleIdempotent() throws Exception {
-        String t = token("user");
+        // 全新账号隔离种子预置收藏，确保首次点击必为收藏分支
+        String uname = "tog" + System.currentTimeMillis() % 1000000;
+        assertThat(call("POST", "/api/auth/register", null,
+                "{\"username\":\"" + uname + "\",\"password\":\"abc12345\"}")
+                .get("code").asInt()).isEqualTo(200);
+        String t = call("POST", "/api/auth/login", null,
+                "{\"username\":\"" + uname + "\",\"password\":\"abc12345\"}")
+                .get("data").get("accessToken").asText();
         String url = "/api/interaction/favorite?targetType=" + T_PROJECT + "&targetId=2";
 
         // 第一次：收藏
@@ -189,9 +202,12 @@ class InteractionModuleTests {
     @DisplayName("N6. 不能对未发布内容互动（待审核项目返回 404）")
     void cannotInteractWithPending() throws Exception {
         String t = token("user");
-        // 演示数据中 id=14 是待审核项目
+        // 运行时查询待审核项目，不硬编码自增主键
+        IchProject pending = projectMapper.selectOne(
+                Wrappers.<IchProject>lambdaQuery().eq(IchProject::getAuditStatus, 0).last("LIMIT 1"));
+        assertThat(pending).isNotNull();
         assertThat(call("POST", "/api/interaction/favorite?targetType=" + T_PROJECT
-                + "&targetId=14", t, null).get("code").asInt()).isEqualTo(404);
+                + "&targetId=" + pending.getId(), t, null).get("code").asInt()).isEqualTo(404);
     }
 
     @Test
@@ -524,12 +540,10 @@ class InteractionModuleTests {
                     + "&targetId=" + id, t, null);
             assertThat(st.get("data").get("favorited").asBoolean()).isFalse();
             assertThat(st.get("data").get("liked").asBoolean()).isFalse();
-            // 评论列表不含该评论
-            JsonNode comments = call("GET", "/api/interaction/comments?targetType="
-                    + T_ACTIVITY + "&targetId=" + id + "&pageSize=50", null, null);
-            for (JsonNode n : comments.get("data").get("records")) {
-                assertThat(n.get("content").asText()).doesNotContain("不该出现");
-            }
+            // 未发布活动的评论列表同样不可读（404，不泄露评论信息）
+            assertThat(call("GET", "/api/interaction/comments?targetType="
+                    + T_ACTIVITY + "&targetId=" + id + "&pageSize=50", null, null)
+                    .get("code").asInt()).isEqualTo(404);
         } finally {
             activityMapper.deleteById(id);
         }

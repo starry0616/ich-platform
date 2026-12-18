@@ -44,6 +44,19 @@ public class AiChat extends BaseEntity {
     /** 处理耗时（毫秒） */
     private Integer costMs;
 
+    /**
+     * 回答通道：MODEL 知识库+大模型 / TEMPLATE 知识库离线模板 /
+     * MODEL_GENERAL 模型通识（未检索到资料，基于通用知识作答）/ NONE 资料不足兜底。
+     * 用于排查与审计，区分回答来源。
+     */
+    private String sourceMode;
+
+    /**
+     * 资料域：KB 非遗知识库 / PLATFORM 平台功能资料 / GENERAL 模型通识 / CHAT 助手对话。
+     * 与 sourceMode 配合定位回答依据。
+     */
+    private String answerDomain;
+
     public Long getUserId() {
         return userId;
     }
@@ -130,5 +143,21 @@ public class AiChat extends BaseEntity {
 
     public void setCostMs(Integer costMs) {
         this.costMs = costMs;
+    }
+
+    public String getSourceMode() {
+        return sourceMode;
+    }
+
+    public void setSourceMode(String sourceMode) {
+        this.sourceMode = sourceMode;
+    }
+
+    public String getAnswerDomain() {
+        return answerDomain;
+    }
+
+    public void setAnswerDomain(String answerDomain) {
+        this.answerDomain = answerDomain;
     }
 }

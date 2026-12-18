@@ -1,6 +1,9 @@
 package com.yuxi.ich.admin.controller;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.yuxi.ich.common.query.BaseQuery;
+import com.yuxi.ich.common.response.PageUtil;
 import com.yuxi.ich.admin.service.AuditLogService;
 import com.yuxi.ich.common.constant.StatusConstants;
 import com.yuxi.ich.common.exception.BizException;
@@ -55,10 +58,12 @@ public class AdminReportController {
             @RequestParam(value = "status", required = false) Integer status,
             @RequestParam(value = "pageNum", defaultValue = "1") long pageNum,
             @RequestParam(value = "pageSize", defaultValue = "10") long pageSize) {
-        long offset = (pageNum - 1) * pageSize;
-        List<Map<String, Object>> records = reportMapper.selectReportPage(status, offset, pageSize);
+        long safeNum = BaseQuery.normalizePageNum(pageNum);
+        long safeSize = BaseQuery.normalizePageSize(pageSize);
+        long offset = BaseQuery.safeOffset(safeNum, safeSize);
+        List<Map<String, Object>> records = reportMapper.selectReportPage(status, offset, safeSize);
         long total = reportMapper.countReport(status);
-        return Result.success(new PageResult<>(total, records, pageNum, pageSize));
+        return Result.success(new PageResult<>(total, records, safeNum, safeSize));
     }
 
     /** 处理举报：可选择同时屏蔽评论 */
@@ -119,19 +124,16 @@ public class AdminReportController {
             @RequestParam(value = "targetType", required = false) Integer targetType,
             @RequestParam(value = "pageNum", defaultValue = "1") long pageNum,
             @RequestParam(value = "pageSize", defaultValue = "10") long pageSize) {
-        long offset = (pageNum - 1) * pageSize;
+        long safeNum = BaseQuery.normalizePageNum(pageNum);
+        long safeSize = BaseQuery.normalizePageSize(pageSize);
         var query = Wrappers.<Interaction>lambdaQuery()
                 .eq(Interaction::getType, StatusConstants.Interaction.TYPE_COMMENT)
                 .eq(targetType != null, Interaction::getTargetType, targetType)
                 .like(keyword != null && !keyword.isBlank(), Interaction::getContent, keyword)
                 .orderByDesc(Interaction::getCreateTime)
-                .last("LIMIT " + offset + ", " + pageSize);
-        var countQuery = Wrappers.<Interaction>lambdaQuery()
-                .eq(Interaction::getType, StatusConstants.Interaction.TYPE_COMMENT)
-                .eq(targetType != null, Interaction::getTargetType, targetType)
-                .like(keyword != null && !keyword.isBlank(), Interaction::getContent, keyword);
-        return Result.success(new PageResult<>(interactionMapper.selectCount(countQuery),
-                interactionMapper.selectList(query), pageNum, pageSize));
+                .orderByDesc(Interaction::getId);
+        Page<Interaction> page = interactionMapper.selectPage(new Page<>(safeNum, safeSize), query);
+        return Result.success(PageUtil.of(page));
     }
 
     /** 屏蔽 / 恢复评论（接口 65） */

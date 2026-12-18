@@ -1,7 +1,10 @@
 package com.yuxi.ich;
 
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yuxi.ich.project.entity.IchProject;
+import com.yuxi.ich.project.mapper.IchProjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -42,6 +45,9 @@ class ArticleModuleTests {
 
     @Autowired
     private com.yuxi.ich.security.TokenBlacklist tokenBlacklist;
+
+    @Autowired
+    private IchProjectMapper projectMapper;
 
     private final ObjectMapper om = new ObjectMapper();
 
@@ -232,9 +238,13 @@ class ArticleModuleTests {
     @DisplayName("A14. 关联未发布的项目时返回 400")
     void createWithPendingProject() throws Exception {
         String t = token("inheritor");
-        // 演示数据中 id=14 是待审核项目
+        // 运行时查询待审核项目，不硬编码自增主键
+        IchProject pending = projectMapper.selectOne(
+                Wrappers.<IchProject>lambdaQuery().eq(IchProject::getAuditStatus, 0).last("LIMIT 1"));
+        assertThat(pending).isNotNull();
         JsonNode b = call("POST", "/api/article", t,
-                "{\"title\":\"关联待审项目\",\"categoryId\":1,\"content\":\"正文\",\"projectId\":14}");
+                "{\"title\":\"关联待审项目\",\"categoryId\":1,\"content\":\"正文\",\"projectId\":"
+                        + pending.getId() + "}");
         assertThat(b.get("code").asInt()).isEqualTo(400);
     }
 

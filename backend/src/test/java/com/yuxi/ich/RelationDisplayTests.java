@@ -137,8 +137,11 @@ class RelationDisplayTests {
     @Test
     @DisplayName("R5. 待审核项目与已软删项目不出现在传承人关联列表")
     void unpublishedAndDeletedProjectsAreHidden() throws Exception {
-        // 项目14为待审核(audit_status=0)；临时把它关联到档案1
-        insertRelation(14L, 1L);
+        // 运行时查询待审核项目，不硬编码自增主键（种子扩充后 id 会变化）
+        Long pendingId = jdbc.queryForObject(
+                "SELECT id FROM ich_project WHERE audit_status = 0 LIMIT 1", Long.class);
+        assertThat(pendingId).isNotNull();
+        insertRelation(pendingId, 1L);
         // 项目7临时软删(deleted=1)，再建立关联
         jdbc.update("UPDATE ich_project SET deleted = 1 WHERE id = 7");
         insertRelation(7L, 1L);
@@ -146,7 +149,7 @@ class RelationDisplayTests {
         JsonNode inheritor = getJsonUnchecked("/api/inheritor/1");
         assertThat(inheritor.get("code").asInt()).isEqualTo(200);
         java.util.Set<Long> ids = idSet(inheritor.get("data").get("relatedProjects"));
-        assertThat(ids).doesNotContain(14L, 7L);
+        assertThat(ids).doesNotContain(pendingId, 7L);
     }
 
     // ==================== 7. 关联不授予管理权限 ====================

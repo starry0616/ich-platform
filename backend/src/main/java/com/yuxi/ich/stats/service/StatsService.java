@@ -74,16 +74,19 @@ public class StatsService {
                 Wrappers.<com.yuxi.ich.inheritor.entity.IchInheritor>lambdaQuery()
                         .eq(com.yuxi.ich.inheritor.entity.IchInheritor::getCertStatus,
                                 StatusConstants.CertStatus.CERTIFIED)));
-        // 公开口径：资讯只计已发布(audit_status=1)；活动只计报名中(status=1)，
-        // 待审核0、驳回/取消5不计入，与 /api/activity/list 公开可见范围对齐。
-        // 状态2/3/4（报名结束/进行中/已结束）当前无流转、无数据，不计入公开集合。
+        // 公开口径：资讯只计已发布(audit_status=1)；活动计已通过审核的公开状态(1/2/3/4)，
+        // 待审核(0)与已取消(5)不计入，与 /api/activity/list 及热门看板口径保持一致。
         data.put("articles", articleMapper.selectCount(
                 Wrappers.<com.yuxi.ich.article.entity.CmsArticle>lambdaQuery()
                         .eq(com.yuxi.ich.article.entity.CmsArticle::getAuditStatus,
                                 StatusConstants.Audit.PUBLISHED)));
         data.put("activities", activityMapper.selectCount(
                 Wrappers.<com.yuxi.ich.activity.entity.IchActivity>lambdaQuery()
-                        .eq(com.yuxi.ich.activity.entity.IchActivity::getStatus, 1)));
+                        .in(com.yuxi.ich.activity.entity.IchActivity::getStatus,
+                                StatusConstants.Activity.ENROLLING,
+                                StatusConstants.Activity.ENROLL_CLOSED,
+                                StatusConstants.Activity.ONGOING,
+                                StatusConstants.Activity.ENDED)));
         data.put("signups", signupMapper.countAll());
         data.put("favorites", countInteractionByType(StatusConstants.Interaction.TYPE_FAVORITE));
         data.put("comments", countInteractionByType(StatusConstants.Interaction.TYPE_COMMENT));

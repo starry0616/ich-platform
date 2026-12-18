@@ -1,7 +1,10 @@
 package com.yuxi.ich;
 
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yuxi.ich.project.entity.IchProject;
+import com.yuxi.ich.project.mapper.IchProjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -44,6 +47,9 @@ class IchPlatformApplicationTests {
 
     @Autowired
     private com.yuxi.ich.security.TokenBlacklist tokenBlacklist;
+
+    @Autowired
+    private IchProjectMapper projectMapper;
 
     private final ObjectMapper om = new ObjectMapper();
 
@@ -108,11 +114,14 @@ class IchPlatformApplicationTests {
                 .andReturn();
         JsonNode data = om.readTree(result.getResponse().getContentAsString(
                 java.nio.charset.StandardCharsets.UTF_8)).get("data");
-        // 演示数据含 13 条已发布 + 1 条待审核；前台应只看到 13 条
-        assertThat(data.get("total").asLong()).isEqualTo(13);
+        // 预期总数以库里实际已发布项目为准，不写死历史种子基线
+        long expectedTotal = projectMapper.selectCount(
+                Wrappers.<IchProject>lambdaQuery().eq(IchProject::getAuditStatus, 1));
+        assertThat(data.get("total").asLong()).isEqualTo(expectedTotal);
         assertThat(data.get("records").size()).isEqualTo(5);
         assertThat(data.get("pageNum").asLong()).isEqualTo(1);
-        assertThat(data.get("pages").asLong()).isEqualTo(3);
+        long expectedPages = (expectedTotal + 5 - 1) / 5;
+        assertThat(data.get("pages").asLong()).isEqualTo(expectedPages);
         // 列表中不应出现待审核项目
         for (JsonNode n : data.get("records")) {
             assertThat(n.get("projectName").asText()).isNotEqualTo("某待审核技艺");
@@ -202,8 +211,11 @@ class IchPlatformApplicationTests {
     @Test
     @DisplayName("9. 待审核项目前台不可见，统一返回 404")
     void pendingProjectNotVisible() throws Exception {
-        // 演示数据中 id=14 为待审核项目
-        mockMvc.perform(get("/api/project/14"))
+        // 运行时查询待审核项目，不硬编码自增主键（种子扩充后 id 会变化）
+        IchProject pending = projectMapper.selectOne(
+                Wrappers.<IchProject>lambdaQuery().eq(IchProject::getAuditStatus, 0).last("LIMIT 1"));
+        assertThat(pending).isNotNull();
+        mockMvc.perform(get("/api/project/" + pending.getId()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(404));
     }

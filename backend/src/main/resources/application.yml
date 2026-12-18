@@ -8,13 +8,14 @@ server:
 spring:
   application:
     name: ich-platform
-  # 默认 h2 profile：克隆即可直接启动（开发/演示，无需安装 MySQL）
-  # 生产部署必须显式使用 mysql profile（见根目录 start-prod.cmd 与 README「生产（MySQL）模式」），
-  # 可通过环境变量 ICH_SPRING_PROFILE=mysql 或 --spring.profiles.active=mysql 指定；
-  # mysql profile 下缺失 ICH_DB_USER / ICH_DB_PASSWORD / ICH_JWT_SECRET 时应用启动失败，
-  # 不会静默使用公开默认凭据/密钥。
+  # 默认激活 mysql profile（生产/联调直连本机 MySQL dsh_ich，见根目录 start-prod.cmd）：
+  #   - 启动前【必须】配置环境变量 ICH_DB_USER / ICH_DB_PASSWORD / ICH_JWT_SECRET，
+  #     缺任一变量时应用启动失败，不会静默使用公开默认凭据/密钥；
+  #   - 开发/演示或运行 H2 内存库（无需安装 MySQL）时，显式切换为 h2 profile：
+  #     ICH_SPRING_PROFILE=h2 或 --spring.profiles.active=h2
+  #     （Maven 示例：mvn spring-boot:run -Dspring-boot.run.profiles=h2）。
   profiles:
-    active: ${ICH_SPRING_PROFILE:h2}
+    active: ${ICH_SPRING_PROFILE:mysql}
   jackson:
     date-format: yyyy-MM-dd HH:mm:ss
     time-zone: GMT+8
@@ -51,6 +52,12 @@ ich:
   # 本地上传目录（相对启动目录；接入对象存储后本段可移除）
   media:
     upload-dir: ${ICH_MEDIA_UPLOAD_DIR:uploads}
+  # 客户端 IP 解析（登录限流 / AI 游客限流共用）：
+  # 默认不信任任何代理，仅使用 TCP 直连地址 remoteAddr，防止伪造 X-Forwarded-For 绕过限流。
+  # 仅当 trust=true 且请求直接来自 trusted 白名单中的代理时，才从 X-Forwarded-For 取真实客户端 IP。
+  proxy:
+    trust: ${ICH_TRUST_PROXY:false}
+    trusted: ${ICH_TRUSTED_PROXIES:}
   # AI 智能问答（说明书 4.7 节：模型可配置、默认离线）
   # ------------------------------------------------------------
   # 免费接入方案（二选一，均为 OpenAI 兼容接口，注册后拿 API Key）：
@@ -63,16 +70,20 @@ ich:
   #        name     = Qwen/Qwen2.5-7B-Instruct（免费）或 deepseek-ai/DeepSeek-V3
   #        key      = 在 siliconflow.cn「API 密钥」新建
   # 启用方式（任选其一）：
-  #   ① 直接改下方 enabled: true 并填 key
-  #   ② 启动时传环境变量：ICH_AI_ENABLED=true ICH_AI_API_KEY=sk-xxx ICH_AI_BASE_URL=... ICH_AI_MODEL=...
+  #   ① 直接改下方 enabled: true，模型地址 / 名称在后台填写
+  #   ② 启动时传环境变量：ICH_AI_ENABLED=true ICH_AI_BASE_URL=... ICH_AI_MODEL=...
+  #   注意：API Key 不通过环境变量或配置文件持久化，仅在后台运行时填写、保存在后端内存
   ai:
     enabled: ${ICH_AI_ENABLED:false}
     base-url: ${ICH_AI_BASE_URL:https://open.bigmodel.cn/api/paas/v4}
-    api-key: ${ICH_AI_API_KEY:}
     name: ${ICH_AI_MODEL:glm-4-flash}
     guest-limit-per-minute: 20
     top-k: 3
     min-score: 0.3
+    # 多轮上下文：传入模型的最近历史轮数；温度越低回答越忠于资料；单次回答 token 上限
+    max-history: ${ICH_AI_MAX_HISTORY:4}
+    temperature: ${ICH_AI_TEMPERATURE:0.3}
+    max-tokens: ${ICH_AI_MAX_TOKENS:800}
   # 跨域来源：留空=开发默认放行 localhost/127.0.0.1；
   # 生产通过环境变量 ICH_CORS_ORIGINS 注入逗号分隔的精确前端 Origin（https 完整地址）
   cors:
@@ -86,8 +97,9 @@ logging:
 
 ---
 # ============================================================================
-# h2：自带内存库，克隆后可直接启动，无需外部依赖
-#   启动： mvn spring-boot:run
+# h2：自带内存库，无需外部 MySQL（需显式指定 h2 profile）
+#   启动： mvn spring-boot:run -Dspring-boot.run.profiles=h2
+#   或设置环境变量：ICH_SPRING_PROFILE=h2
 #   控制台：http://localhost:8080/h2-console
 #          JDBC URL = jdbc:h2:mem:ich;MODE=MySQL;DB_CLOSE_DELAY=-1
 #          用户名 sa，密码留空
@@ -119,11 +131,11 @@ mybatis-plus:
 
 ---
 # ============================================================================
-# mysql：真实数据库（生产/联调）
-#   1. 执行 sql/00_schema.sql 建库建表
+# mysql：真实数据库（默认 profile，生产/联调）
+#   1. 全新库执行 sql/00_schema.sql 建库建表（历史库升级参考 sql/migrations/）
 #   2. 执行 sql/10_ich_seed_data.sql 与 11_ich_project_inheritor.sql 灌数据
-#   3. 启动： --spring.profiles.active=mysql
-#      并【必须】配置环境变量 ICH_DB_USER / ICH_DB_PASSWORD / ICH_JWT_SECRET
+#   3. 默认已激活 mysql profile（或显式传 --spring.profiles.active=mysql），
+#      并【必须】配置环境变量 ICH_DB_USER / ICH_DB_PASSWORD / ICH_JWT_SECRET，
 #      缺任一变量时应用启动失败，不会静默使用公开默认凭据/密钥
 # ============================================================================
 spring:

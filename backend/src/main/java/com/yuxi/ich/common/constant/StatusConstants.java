@@ -66,4 +66,22 @@ public final class StatusConstants {
         public static final int TARGET_ACTIVITY = 3;
         public static final int TARGET_INHERITOR = 4;
     }
+
+    /** 活动状态（与 sql/00_schema.sql ich_activity.status 严格一致） */
+    public static final class Activity {
+        private Activity() {
+        }
+
+        public static final int PENDING = 0;       // 待审核
+        public static final int ENROLLING = 1;     // 报名中
+        public static final int ENROLL_CLOSED = 2; // 报名结束
+        public static final int ONGOING = 3;       // 进行中
+        public static final int ENDED = 4;         // 已结束
+        public static final int CANCELLED = 5;     // 已取消
+
+        /** 公开端可见的活动状态（1 报名中 / 2 报名结束 / 3 进行中 / 4 已结束；排除 0 待审核与 5 已取消） */
+        public static boolean isPublicVisible(Integer status) {
+            return status != null && status >= ENROLLING && status <= ENDED;
+        }
+    }
 }

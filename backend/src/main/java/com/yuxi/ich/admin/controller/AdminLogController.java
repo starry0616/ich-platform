@@ -1,6 +1,9 @@
 package com.yuxi.ich.admin.controller;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.yuxi.ich.common.query.BaseQuery;
+import com.yuxi.ich.common.response.PageUtil;
 import com.yuxi.ich.admin.entity.SysAuditLog;
 import com.yuxi.ich.admin.service.AuditLogService;
 import com.yuxi.ich.common.response.PageResult;
@@ -48,14 +51,13 @@ public class AdminLogController {
             @RequestParam(value = "keyword", required = false) String keyword,
             @RequestParam(value = "pageNum", defaultValue = "1") long pageNum,
             @RequestParam(value = "pageSize", defaultValue = "10") long pageSize) {
-        long offset = (pageNum - 1) * pageSize;
+        long safeNum = BaseQuery.normalizePageNum(pageNum);
+        long safeSize = BaseQuery.normalizePageSize(pageSize);
         var query = Wrappers.<SysLoginLog>lambdaQuery()
                 .like(keyword != null && !keyword.isBlank(), SysLoginLog::getUsername, keyword)
                 .orderByDesc(SysLoginLog::getLoginTime)
-                .last("LIMIT " + offset + ", " + pageSize);
-        var countQuery = Wrappers.<SysLoginLog>lambdaQuery()
-                .like(keyword != null && !keyword.isBlank(), SysLoginLog::getUsername, keyword);
-        return Result.success(new PageResult<>(loginLogMapper.selectCount(countQuery),
-                loginLogMapper.selectList(query), pageNum, pageSize));
+                .orderByDesc(SysLoginLog::getId);
+        Page<SysLoginLog> page = loginLogMapper.selectPage(new Page<>(safeNum, safeSize), query);
+        return Result.success(PageUtil.of(page));
     }
 }

@@ -44,13 +44,14 @@ public class SecurityConfig {
      * 能匹配 {@code /api/article/1}，但<b>匹配不到</b> {@code /api/article/detail/1}，
      * 后者会落到 anyRequest().authenticated() 而返回 401。
      * 因此凡是超过两层的公开接口，都要显式写出或用 {@code /**} 覆盖。
+     *
+     * <p><b>安全纵深防御</b>（2026-12 答辩前加固）：为防止公开接口的路径模式被误用于写操作（PUT/DELETE），
+     * 将路径按 HTTP 方法拆分——只读接口仅放行 GET，认证接口仅放行 POST，AI 问答入口单独放行 POST。
+     * 控制器上的 {@code @PreAuthorize} 与业务层 {@code SecurityUtils} 提供第二层保护。
      */
-    private static final String[] PUBLIC_PATHS = {
-            "/api/public/**",
-            // 认证
-            "/api/auth/login",
-            "/api/auth/register",
-            "/api/auth/refresh",
+
+    /** 只读公开路径 —— 仅放行 GET */
+    private static final String[] PUBLIC_GET_PATHS = {
             // 非遗项目（列表、热门、统计、详情）
             "/api/project/list",
             "/api/project/hot",
@@ -70,12 +71,12 @@ public class SecurityConfig {
             // 活动（列表、详情）
             "/api/activity/list",
             "/api/activity/*",
-            // 互动（评论列表公开，收藏/点赞/发评论需登录）
+            // 互动（仅评论列表公开）
             "/api/interaction/comments",
             "/api/interaction/comments/**",
-            // AI 问答（游客可用，限流在接口层控制）
-            "/api/ai/chat",
+            // AI 问答（refs、status 为公开只读）
             "/api/ai/chat/*/refs",
+            "/api/ai/status",
             // 前台统计概览
             "/api/stats/overview",
             // 首页推荐位
@@ -83,9 +84,20 @@ public class SecurityConfig {
             // 本地上传文件的静态资源
             "/api/media/file/**",
             "/uploads/**",
-            // 其他
+    };
+
+    /** 认证接口 —— POST 无需事先持有令牌 */
+    private static final String[] PUBLIC_AUTH_PATHS = {
+            "/api/auth/login",
+            "/api/auth/register",
+            "/api/auth/refresh",
+    };
+
+    /** 全方法公开（内部 API 前缀、错误页、favicon） */
+    private static final String[] PUBLIC_ALL_PATHS = {
+            "/api/public/**",
             "/error",
-            "/favicon.ico"
+            "/favicon.ico",
     };
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
@@ -119,8 +131,14 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // 预检请求放行
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        // 公开接口
-                        .requestMatchers(PUBLIC_PATHS).permitAll()
+                        // 只读公开接口 — 仅 GET
+                        .requestMatchers(HttpMethod.GET, PUBLIC_GET_PATHS).permitAll()
+                        // 认证接口 — POST
+                        .requestMatchers(HttpMethod.POST, PUBLIC_AUTH_PATHS).permitAll()
+                        // AI 问答入口 — POST（游客可用，限流在 AiRateLimiter）
+                        .requestMatchers(HttpMethod.POST, "/api/ai/chat").permitAll()
+                        // 全方法公开（内部前缀、错误页、favicon）
+                        .requestMatchers(PUBLIC_ALL_PATHS).permitAll()
                         // 后台管理接口仅管理员
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         // 其余需要登录

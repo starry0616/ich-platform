@@ -2,6 +2,7 @@ package com.yuxi.ich.article.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.yuxi.ich.article.dto.ArticleQueryParam;
+import com.yuxi.ich.interaction.service.InteractionService;
 import com.yuxi.ich.article.dto.ArticleSaveRequest;
 import com.yuxi.ich.article.entity.CmsArticle;
 import com.yuxi.ich.article.entity.CmsArticleCategory;
@@ -44,17 +45,20 @@ public class ArticleService {
     private final IchProjectMapper projectMapper;
     private final AuditLogService auditLogService;
     private final UserService userService;
+    private final InteractionService interactionService;
 
     public ArticleService(CmsArticleMapper articleMapper,
                           CmsArticleCategoryMapper categoryMapper,
                           IchProjectMapper projectMapper,
                           AuditLogService auditLogService,
-                          UserService userService) {
+                          UserService userService,
+                          InteractionService interactionService) {
         this.articleMapper = articleMapper;
         this.categoryMapper = categoryMapper;
         this.projectMapper = projectMapper;
         this.auditLogService = auditLogService;
         this.userService = userService;
+        this.interactionService = interactionService;
     }
 
     // ==================== 查询 ====================
@@ -140,6 +144,7 @@ public class ArticleService {
         entity.setAuthorId(SecurityUtils.getUserId());
         entity.setAuditStatus(StatusConstants.Audit.PENDING);
         entity.setViewCount(0);
+        entity.setFavoriteCount(0);
         entity.setIsTop(SecurityUtils.isAdmin() ? nvl(req.getIsTop()) : 0);
         entity.setPublishTime(null);
         articleMapper.insert(entity);
@@ -188,6 +193,8 @@ public class ArticleService {
         }
         SecurityUtils.checkOwnership(exist.getAuthorId());
         articleMapper.deleteById(id);
+        // 级联清理该资讯下的收藏、点赞、评论等互动记录
+        interactionService.clearByTarget(2, id);
     }
 
     // ==================== 审核 ====================

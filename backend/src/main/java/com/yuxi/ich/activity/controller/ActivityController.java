@@ -171,4 +171,16 @@ public class ActivityController {
         activityService.audit(id, status, remark);
         return Result.success("审核完成", null);
     }
+
+    /**
+     * 活动状态变更（管理员手动维护：1 报名中 / 2 报名结束 / 3 进行中 / 4 已结束 / 5 已取消）。
+     */
+    @PutMapping("/{id}/status")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Result<Void> updateStatus(@PathVariable("id") Long id,
+                                     @RequestParam("status") Integer status,
+                                     @RequestParam(value = "remark", required = false) String remark) {
+        activityService.updateStatus(id, status, remark);
+        return Result.success("状态已更新", null);
+    }
 }

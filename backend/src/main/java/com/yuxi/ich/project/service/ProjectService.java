@@ -6,6 +6,7 @@ import com.yuxi.ich.common.response.PageResult;
 import com.yuxi.ich.common.response.ResultCode;
 import com.yuxi.ich.project.dto.ProjectQueryParam;
 import com.yuxi.ich.project.dto.ProjectSaveRequest;
+import com.yuxi.ich.interaction.service.InteractionService;
 import com.yuxi.ich.project.dto.RelatedInheritorView;
 import com.yuxi.ich.project.entity.IchProject;
 import com.yuxi.ich.project.mapper.CategoryCount;
@@ -40,15 +41,18 @@ public class ProjectService {
     private final IchProjectMapper projectMapper;
     private final AuditLogService auditLogService;
     private final UserService userService;
+    private final InteractionService interactionService;
     private final InheritorService inheritorService;
 
     public ProjectService(IchProjectMapper projectMapper,
                            AuditLogService auditLogService,
                            UserService userService,
+                        InteractionService interactionService,
                            InheritorService inheritorService) {
         this.projectMapper = projectMapper;
         this.auditLogService = auditLogService;
         this.userService = userService;
+        this.interactionService = interactionService;
         this.inheritorService = inheritorService;
     }
 
@@ -173,6 +177,8 @@ public class ProjectService {
         checkCanManage(exist.getInheritorId());
         // deleteById 会走逻辑删除（deleted = 1），数据仍保留可追溯
         projectMapper.deleteById(id);
+        // 级联清理该项目下的收藏、点赞、评论等互动记录
+        interactionService.clearByTarget(1, id);
     }
 
     /** 审核：通过 / 驳回 / 下架 */

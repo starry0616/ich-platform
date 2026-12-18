@@ -99,7 +99,10 @@ class FlowConsistencyTests {
     @Test
     @DisplayName("B1a. 收藏项目后 /interaction/my/favorites 与 /user/favorites 同时可见；取消后同时消失")
     void favoriteVisibleOnBothEndpoints() throws Exception {
-        String token = login("user");
+        // 全新账号隔离种子预置收藏，确保首次点击必为收藏分支
+        String uname = "favb1_" + System.nanoTime();
+        registerUser(uname);
+        String token = loginByName(uname, "Abc12345");
 
         // 收藏项目 1
         postFavorite(token, 1L, true);
@@ -113,9 +116,12 @@ class FlowConsistencyTests {
     }
 
     @Test
-    @DisplayName("B1b. 用户之间收藏隔离：另一账号看不到 user 的收藏")
+    @DisplayName("B1b. 用户之间收藏隔离：另一账号看不到 A 的收藏")
     void favoritesAreIsolatedPerUser() throws Exception {
-        String userToken = login("user");
+        // 两个全新账号隔离种子预置收藏，避免首击命中取消分支
+        String aName = "fav_a_" + System.nanoTime();
+        registerUser(aName);
+        String userToken = loginByName(aName, "Abc12345");
         postFavorite(userToken, 1L, true);
 
         String otherName = "fav_other_" + System.nanoTime();
@@ -125,7 +131,7 @@ class FlowConsistencyTests {
         assertThat(hasFavorite(otherToken, "/api/interaction/my/favorites", 1L)).isFalse();
         assertThat(hasFavorite(otherToken, "/api/user/favorites", 1L)).isFalse();
 
-        // 恢复 user 收藏状态，避免污染
+        // 取消 A 的收藏，避免污染
         postFavorite(userToken, 1L, false);
     }
 

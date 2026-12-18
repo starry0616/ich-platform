@@ -297,3 +297,33 @@ UPDATE cms_article SET cover_url = '/uploads/p5.jpg' WHERE id = 3;
 UPDATE sys_banner SET image_url = '/uploads/b1.jpg' WHERE id = 1;
 UPDATE sys_banner SET image_url = '/uploads/b2.jpg' WHERE id = 2;
 UPDATE sys_banner SET image_url = '/uploads/b3.jpg' WHERE id = 3;
+
+
+-- ====== 答辩前补充知识条目 ======
+INSERT INTO ai_knowledge (id, title, source_type, source_id, category_id, region, content, chunk_count, index_status) VALUES
+  (6, '黄梅戏', 1, NULL, 4, '安徽省安庆市',
+   '黄梅戏是中国五大戏曲剧种之一，起源于湖北黄梅、发展于安徽安庆，以唱腔优美、表演细腻著称，代表剧目有《天仙配》《女驸马》《打猪草》等。2006 年列入第一批国家级非物质文化遗产代表性项目名录，项目编号 Ⅳ-60，申报地区为安徽省安庆市，保护单位为安庆市黄梅戏剧院。【来源：中国非物质文化遗产网 https://www.ihchina.cn/project_details/13311/，检索日期 2026-10-18】',
+   1, 1);
+INSERT INTO ai_knowledge_chunk (knowledge_id, chunk_index, content) VALUES
+  (6, 0, '黄梅戏是中国五大戏曲剧种之一，起源于湖北黄梅、发展于安徽安庆，以唱腔优美、表演细腻著称，代表剧目有《天仙配》《女驸马》《打猪草》等。2006 年列入第一批国家级非物质文化遗产代表性项目名录，项目编号 Ⅳ-60，申报地区为安徽省安庆市，保护单位为安庆市黄梅戏剧院。');
+
+INSERT INTO ai_knowledge (id, title, source_type, source_id, category_id, region, content, chunk_count, index_status) VALUES
+  (7, '白族扎染技艺', 1, 23, 8, '云南省大理市',
+   '白族扎染技艺是流传于云南省大理市的传统纺织品染色技艺，古称绞缬，以棉白布为原料，用植物蓝靛染色，纹样蓝白相间。2006 年列入第一批国家级非物质文化遗产代表性项目名录，项目编号 Ⅷ-26，申报地区为云南省大理市，保护单位为大理市非物质文化遗产保护管理所。【来源：中国非物质文化遗产网 https://www.ihchina.cn/project_details/14304/，检索日期 2026-10-18】',
+   1, 1);
+INSERT INTO ai_knowledge_chunk (knowledge_id, chunk_index, content) VALUES
+  (7, 0, '白族扎染技艺是流传于云南省大理市的传统纺织品染色技艺，古称绞缬，以棉白布为原料，用植物蓝靛染色，纹样蓝白相间。2006 年列入第一批国家级非物质文化遗产代表性项目名录，项目编号 Ⅷ-26。');
+
+INSERT INTO ai_knowledge (id, title, source_type, source_id, category_id, region, content, chunk_count, index_status) VALUES
+  (36, '平台定位与整体功能', 5, NULL, NULL, NULL,
+   '非遗文化传承与互动平台（非遗数字博物馆）面向公众提供非遗项目、代表性传承人、文化资讯、体验活动的展示与互动。平台提供项目查询、传承人浏览、资讯阅读、活动报名、收藏、点赞、评论、AI 智能问答等功能模块。',
+   1, 1);
+INSERT INTO ai_knowledge_chunk (knowledge_id, chunk_index, content) VALUES
+  (36, 0, '非遗文化传承与互动平台（非遗数字博物馆）提供非遗项目、传承人、文化资讯、体验活动的展示与互动。功能包括项目查询、传承人浏览、资讯阅读、活动报名、收藏、点赞、评论和 AI 智能问答。');
+
+INSERT INTO ai_knowledge (id, title, source_type, source_id, category_id, region, content, chunk_count, index_status) VALUES
+  (37, '管理员后台功能', 5, NULL, NULL, NULL,
+   '平台管理员可以在后台管理非遗项目、传承人、文化资讯、非遗活动，审核用户提交的内容，管理用户权限，查看数据统计和操作日志。管理员可以审核项目发布、传承人认证、资讯发布和活动上线。',
+   1, 1);
+INSERT INTO ai_knowledge_chunk (knowledge_id, chunk_index, content) VALUES
+  (37, 0, '管理员可以管理非遗项目、传承人、资讯、活动，审核用户提交的内容，管理用户权限，查看数据统计和操作日志。');

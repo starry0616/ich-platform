@@ -6,14 +6,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * AI 问答配置（说明书 4.7 节：模型可配置、可替换）。
  *
  * <p>默认离线模式：不调用外部大模型，直接基于检索到的知识切片
- * 拼装回答（可演示、零成本、不泄露数据）。接入真实模型时：
- * <pre>
- * ich.ai.model.enabled=true
- * ich.ai.model.base-url=https://api.deepseek.com/v1
- * ich.ai.model.api-key=sk-xxxx
- * ich.ai.model.name=deepseek-chat
- * </pre>
- * 接口兼容 OpenAI /chat/completions 的国产模型服务均可接入。
+ * 拼装回答（可演示、零成本、不泄露数据）。接入真实模型时在后台填写
+ * 服务商、接口地址与模型名；API Key 仅保存在后端运行时内存，不通过
+ * 配置文件或环境变量持久化。接口兼容 OpenAI /chat/completions 的国产模型服务均可接入。
  */
 @ConfigurationProperties(prefix = "ich.ai")
 public class AiProperties {
@@ -23,8 +18,6 @@ public class AiProperties {
 
     /** 大模型接口地址（OpenAI 兼容） */
     private String baseUrl = "https://api.deepseek.com/v1";
-
-    private String apiKey = "";
 
     private String name = "deepseek-chat";
 
@@ -36,6 +29,15 @@ public class AiProperties {
 
     /** 无结果判定阈值（top_score 低于该值视为未命中） */
     private double minScore = 0.3;
+
+    /** 传入模型的最近历史轮数（user/assistant 成对截断） */
+    private int maxHistory = 4;
+
+    /** 模型采样温度（低温保证回答忠于资料） */
+    private double temperature = 0.3;
+
+    /** 单次回答上限 token */
+    private int maxTokens = 800;
 
     public boolean isEnabled() {
         return enabled;
@@ -51,14 +53,6 @@ public class AiProperties {
 
     public void setBaseUrl(String baseUrl) {
         this.baseUrl = baseUrl;
-    }
-
-    public String getApiKey() {
-        return apiKey;
-    }
-
-    public void setApiKey(String apiKey) {
-        this.apiKey = apiKey;
     }
 
     public String getName() {
@@ -91,5 +85,29 @@ public class AiProperties {
 
     public void setMinScore(double minScore) {
         this.minScore = minScore;
+    }
+
+    public int getMaxHistory() {
+        return maxHistory;
+    }
+
+    public void setMaxHistory(int maxHistory) {
+        this.maxHistory = maxHistory;
+    }
+
+    public double getTemperature() {
+        return temperature;
+    }
+
+    public void setTemperature(double temperature) {
+        this.temperature = temperature;
+    }
+
+    public int getMaxTokens() {
+        return maxTokens;
+    }
+
+    public void setMaxTokens(int maxTokens) {
+        this.maxTokens = maxTokens;
     }
 }

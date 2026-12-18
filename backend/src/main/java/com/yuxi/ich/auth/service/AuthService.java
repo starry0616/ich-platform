@@ -5,12 +5,14 @@ import com.yuxi.ich.common.constant.RoleConstants;
 import com.yuxi.ich.common.constant.StatusConstants;
 import com.yuxi.ich.common.exception.BizException;
 import com.yuxi.ich.common.response.ResultCode;
+import com.yuxi.ich.common.util.ClientIpUtils;
 import com.yuxi.ich.auth.dto.LoginRequest;
 import com.yuxi.ich.auth.dto.LoginResponse;
 import com.yuxi.ich.auth.dto.RegisterRequest;
 import com.yuxi.ich.config.JwtProperties;
 import com.yuxi.ich.security.JwtTokenProvider;
 import com.yuxi.ich.security.LoginUser;
+import com.yuxi.ich.security.LoginRateLimiter;
 import com.yuxi.ich.security.TokenBlacklist;
 import com.yuxi.ich.user.entity.SysLoginLog;
 import com.yuxi.ich.user.entity.SysRole;
@@ -36,6 +38,7 @@ import java.time.LocalDateTime;
  *   <li>登录失败统一提示「用户名或密码错误」，不区分是哪一个错，避免账号枚举</li>
  *   <li>被禁用的账号即使密码正确也拒绝登录</li>
  *   <li>退出时把令牌写入黑名单，使其在自然过期前即失效</li>
+ *   <li>登录失败限流：账号 5 次/5 分钟锁定 15 分钟，IP 20 次/15 分钟限流 15 分钟（LoginRateLimiter）</li>
  * </ul>
  */
 @Service
@@ -48,22 +51,28 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider tokenProvider;
     private final TokenBlacklist tokenBlacklist;
+    private final LoginRateLimiter loginRateLimiter;
     private final JwtProperties jwtProperties;
     private final SysLoginLogMapper loginLogMapper;
     private final HttpServletRequest request;
+    private final ClientIpUtils clientIpUtils;
 
     public AuthService(SysUserMapper userMapper, SysRoleMapper roleMapper,
                        PasswordEncoder passwordEncoder, JwtTokenProvider tokenProvider,
                        TokenBlacklist tokenBlacklist, JwtProperties jwtProperties,
-                       SysLoginLogMapper loginLogMapper, HttpServletRequest request) {
+                       LoginRateLimiter loginRateLimiter,
+                       SysLoginLogMapper loginLogMapper, HttpServletRequest request,
+                       ClientIpUtils clientIpUtils) {
         this.userMapper = userMapper;
         this.roleMapper = roleMapper;
         this.passwordEncoder = passwordEncoder;
         this.tokenProvider = tokenProvider;
         this.tokenBlacklist = tokenBlacklist;
+        this.loginRateLimiter = loginRateLimiter;
         this.jwtProperties = jwtProperties;
         this.loginLogMapper = loginLogMapper;
         this.request = request;
+        this.clientIpUtils = clientIpUtils;
     }
 
     /**
@@ -99,15 +108,25 @@ public class AuthService {
      * 失败登录本身就是需要留痕的安全事件，不能随业务回滚丢失。
      */
     public LoginResponse login(LoginRequest req) {
+        String clientIp = clientIp();
+        // 登录前限流检查（账号 + IP 双维度）
+        String blockReason = loginRateLimiter.checkBeforeLogin(req.getUsername(), clientIp);
+        if (blockReason != null) {
+            log.warn("登录被限流拦截 username={} ip={} reason={}", req.getUsername(), clientIp, blockReason);
+            recordLoginLog(null, req.getUsername(), 0, "限流拦截: " + blockReason);
+            throw new BizException(ResultCode.FORBIDDEN, blockReason);
+        }
         SysUser user = userMapper.selectOne(
                 Wrappers.<SysUser>lambdaQuery().eq(SysUser::getUsername, req.getUsername()));
 
         // 统一提示，不区分「用户不存在」与「密码错误」，防止账号枚举
         if (user == null || !passwordEncoder.matches(req.getPassword(), user.getPassword())) {
             log.warn("登录失败：{}", req.getUsername());
+            loginRateLimiter.onLoginFailure(req.getUsername(), clientIp);
             recordLoginLog(null, req.getUsername(), 0, "用户名或密码错误");
             throw new BizException(ResultCode.UNAUTHORIZED, "用户名或密码错误");
         }
+        loginRateLimiter.onLoginSuccess(req.getUsername());
         if (user.getStatus() != null && user.getStatus() == StatusConstants.User.DISABLED) {
             recordLoginLog(user.getId(), user.getUsername(), 0, "账号已被禁用");
             throw new BizException(ResultCode.FORBIDDEN, "账号已被禁用，请联系管理员");
@@ -157,12 +176,9 @@ public class AuthService {
         }
     }
 
+    /** 客户端 IP：统一走可信代理校验，默认只认 remoteAddr，防止伪造 X-Forwarded-For */
     private String clientIp() {
-        String forwarded = request.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isBlank()) {
-            return forwarded.split(",")[0].trim();
-        }
-        return request.getRemoteAddr();
+        return clientIpUtils.resolve(request);
     }
 
     /**

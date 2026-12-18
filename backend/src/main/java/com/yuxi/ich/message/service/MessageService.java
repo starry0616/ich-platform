@@ -1,6 +1,9 @@
 package com.yuxi.ich.message.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.yuxi.ich.common.query.BaseQuery;
+import com.yuxi.ich.common.response.PageUtil;
 import com.yuxi.ich.common.exception.BizException;
 import com.yuxi.ich.common.response.PageResult;
 import com.yuxi.ich.common.response.ResultCode;
@@ -52,16 +55,16 @@ public class MessageService {
     /** 当前用户消息分页（新消息在前） */
     public PageResult<SysMessage> page(long pageNum, long pageSize) {
         Long userId = SecurityUtils.getUserId();
-        long offset = (pageNum - 1) * pageSize;
-        List<SysMessage> records = messageMapper.selectList(
+        long safeNum = BaseQuery.normalizePageNum(pageNum);
+        long safeSize = BaseQuery.normalizePageSize(pageSize);
+        Page<SysMessage> page = messageMapper.selectPage(
+                new Page<>(safeNum, safeSize),
                 Wrappers.<SysMessage>lambdaQuery()
                         .eq(SysMessage::getUserId, userId)
                         .orderByDesc(SysMessage::getIsRead)
                         .orderByDesc(SysMessage::getCreateTime)
-                        .last("LIMIT " + offset + ", " + pageSize));
-        long total = messageMapper.selectCount(
-                Wrappers.<SysMessage>lambdaQuery().eq(SysMessage::getUserId, userId));
-        return new PageResult<>(total, records, pageNum, pageSize);
+                        .orderByDesc(SysMessage::getId));
+        return PageUtil.of(page);
     }
 
     /** 未读消息数 */

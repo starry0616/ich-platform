@@ -1,6 +1,8 @@
 package com.yuxi.ich.user.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.yuxi.ich.common.query.BaseQuery;
 import com.yuxi.ich.article.entity.CmsArticle;
 import com.yuxi.ich.article.mapper.CmsArticleMapper;
 import com.yuxi.ich.activity.entity.IchActivity;
@@ -135,8 +137,10 @@ public class UserService {
      */
     public PageResult<UserTargetItem> myFavorites(long pageNum, long pageSize) {
         Long userId = SecurityUtils.getUserId();
-        long offset = (pageNum - 1) * pageSize;
-        List<Interaction> favorites = interactionMapper.selectMyFavorites(userId, offset, pageSize);
+        long safeNum = BaseQuery.normalizePageNum(pageNum);
+        long safeSize = BaseQuery.normalizePageSize(pageSize);
+        long offset = BaseQuery.safeOffset(safeNum, safeSize);
+        List<Interaction> favorites = interactionMapper.selectMyFavorites(userId, offset, safeSize);
         long total = interactionMapper.countMyFavorites(userId);
         List<UserTargetItem> items = new ArrayList<>();
         for (Interaction f : favorites) {
@@ -148,7 +152,7 @@ public class UserService {
             item.setTime(f.getCreateTime());
             items.add(item);
         }
-        return new PageResult<>(total, items, pageNum, pageSize);
+        return new PageResult<>(total, items, safeNum, safeSize);
     }
 
     // ==================== 浏览历史 ====================
@@ -186,16 +190,16 @@ public class UserService {
     /** 我的浏览历史（按最近浏览时间倒序） */
     public PageResult<UserTargetItem> myHistory(long pageNum, long pageSize) {
         Long userId = SecurityUtils.getUserId();
-        long offset = (pageNum - 1) * pageSize;
-        List<UserBrowseHistory> history = historyMapper.selectList(
+        long safeNum = BaseQuery.normalizePageNum(pageNum);
+        long safeSize = BaseQuery.normalizePageSize(pageSize);
+        Page<UserBrowseHistory> page = historyMapper.selectPage(
+                new Page<>(safeNum, safeSize),
                 Wrappers.<UserBrowseHistory>lambdaQuery()
                         .eq(UserBrowseHistory::getUserId, userId)
                         .orderByDesc(UserBrowseHistory::getLastViewTime)
-                        .last("LIMIT " + offset + ", " + pageSize));
-        long total = historyMapper.selectCount(
-                Wrappers.<UserBrowseHistory>lambdaQuery().eq(UserBrowseHistory::getUserId, userId));
+                        .orderByDesc(UserBrowseHistory::getId));
         List<UserTargetItem> items = new ArrayList<>();
-        for (UserBrowseHistory h : history) {
+        for (UserBrowseHistory h : page.getRecords()) {
             UserTargetItem item = resolveTarget(h.getTargetType(), h.getTargetId());
             if (item == null) {
                 continue;
@@ -204,7 +208,7 @@ public class UserService {
             item.setViewCount(h.getViewCount());
             items.add(item);
         }
-        return new PageResult<>(total, items, pageNum, pageSize);
+        return new PageResult<>(page.getTotal(), items, safeNum, safeSize);
     }
 
     // ==================== 菜单 ====================

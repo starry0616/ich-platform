@@ -12,7 +12,8 @@ public class AiChatRequest {
     @Size(max = 1000, message = "问题不能超过 1000 字")
     private String question;
 
-    /** 会话标识（多轮归组，前端生成后回传；缺省时后端创建） */
+    /** 会话标识（多轮归组，由服务端首次创建并返回；续聊时原样回传） */
+    @Size(max = 64, message = "会话标识不能超过 64 个字符")
     private String sessionId;
 
     /** 可选：限定类别检索 */

@@ -46,11 +46,12 @@ public class AiConnectionTester {
     public static final String BAD_RESPONSE = "BAD_RESPONSE";
     public static final String INVALID_PROVIDER = "INVALID_PROVIDER";
 
-    /** 服务商白名单：code → 固定地址 / 默认模型 / 展示名 */
+    /** 服务商白名单：code → 固定地址 / 默认模型 / 展示名；CUSTOM 为自定义 OpenAI 兼容 */
     public enum Provider {
         GLM("glm", "https://open.bigmodel.cn/api/paas/v4", "glm-4-flash", "智谱 GLM"),
         SILICONFLOW("siliconflow", "https://api.siliconflow.cn/v1",
-                "Qwen/Qwen2.5-7B-Instruct", "硅基流动");
+                "Qwen/Qwen2.5-7B-Instruct", "硅基流动"),
+        CUSTOM("custom", null, null, "自定义 OpenAI 兼容");
 
         private final String code;
         private final String baseUrl;
@@ -81,6 +82,7 @@ public class AiConnectionTester {
         }
     }
 
+    /** 预设服务商白名单主机（自定义地址不走此清单，但仍受通用 SSRF 校验约束） */
     private static final Set<String> ALLOWED_HOSTS = Set.of(
             "open.bigmodel.cn", "api.siliconflow.cn");
 
@@ -91,29 +93,51 @@ public class AiConnectionTester {
             .build();
 
     /**
-     * 执行一次最小非流式连接探测。
+     * 执行一次最小非流式连接探测（预设服务商，地址取自枚举）。
      *
      * @param providerCode 服务商枚举 code
      * @param apiKey       本次临时使用的密钥（不保存）
      * @param model        模型名（可空，用默认模型）
      */
     public ConnectionTestResult test(String providerCode, String apiKey, String model) {
+        return test(providerCode, null, apiKey, model);
+    }
+
+    /**
+     * 执行一次最小非流式连接探测。
+     *
+     * @param providerCode 服务商枚举 code；CUSTOM 时使用 {@code customBaseUrl}
+     * @param customBaseUrl 自定义 OpenAI 兼容地址（仅 CUSTOM 生效，仍过通用 SSRF 校验）
+     * @param apiKey       本次临时使用的密钥（不保存）
+     * @param model        模型名（可空，用默认模型）
+     */
+    public ConnectionTestResult test(String providerCode, String customBaseUrl,
+                                     String apiKey, String model) {
         long start = System.currentTimeMillis();
         Provider provider = resolveProvider(providerCode);
         if (provider == null) {
             return ConnectionTestResult.of(false, INVALID_PROVIDER, null,
                     "不支持的服务商，请从下拉列表选择", 0L, null);
         }
-        String baseUrl = provider.baseUrl();
-        String usedModel = (model == null || model.isBlank()) ? provider.defaultModel() : model.trim();
 
-        // 防御性白名单校验（地址本就来自枚举，此处二次确认协议/主机/端口）
-        String validateError = validateBaseUrl(baseUrl);
-        if (validateError != null) {
-            return ConnectionTestResult.of(false, INVALID_PROVIDER, null, validateError, 0L, usedModel);
+        String baseUrl;
+        String usedModel = (model == null || model.isBlank()) ? provider.defaultModel() : model.trim();
+        if (provider == Provider.CUSTOM) {
+            baseUrl = stripTrailingSlash(customBaseUrl == null ? "" : customBaseUrl.trim());
+            String validateError = genericValidateBaseUrl(baseUrl);
+            if (validateError != null) {
+                return ConnectionTestResult.of(false, INVALID_PROVIDER, null, validateError, 0L, usedModel);
+            }
+        } else {
+            baseUrl = provider.baseUrl();
+            // 防御性白名单校验（地址本就来自枚举，此处二次确认协议/主机/端口）
+            String validateError = validateBaseUrl(baseUrl);
+            if (validateError != null) {
+                return ConnectionTestResult.of(false, INVALID_PROVIDER, null, validateError, 0L, usedModel);
+            }
         }
 
-        String endpoint = stripTrailingSlash(baseUrl) + "/chat/completions";
+        String endpoint = baseUrl + "/chat/completions";
         Map<String, Object> body = Map.of(
                 "model", usedModel,
                 "stream", false,
@@ -190,6 +214,37 @@ public class AiConnectionTester {
             }
             if (isIpLiteral(lower) || lower.equals("localhost") || isPrivateHost(lower)) {
                 return "禁止访问内网或本机地址";
+            }
+            return null;
+        } catch (Exception e) {
+            return "地址格式非法";
+        }
+    }
+
+    /**
+     * 通用 SSRF 校验（自定义 OpenAI 兼容地址用）：仅 HTTPS、标准 443 端口，
+     * 拒绝 IP 字面量、localhost、内网与保留地址；不限制公网主机名。
+     * 合法返回 null，否则返回错误说明。
+     */
+    public static String genericValidateBaseUrl(String baseUrl) {
+        try {
+            URI uri = URI.create(baseUrl);
+            String scheme = uri.getScheme();
+            if (scheme == null || !"https".equalsIgnoreCase(scheme)) {
+                return "仅支持 HTTPS 地址";
+            }
+            int port = uri.getPort();
+            if (port != -1 && port != 443) {
+                return "仅允许标准 443 端口";
+            }
+            String host = uri.getHost();
+            if (host == null || host.isBlank()) {
+                return "地址缺少主机名";
+            }
+            String lower = host.toLowerCase();
+            if (isIpLiteral(lower) || lower.equals("localhost") || isPrivateHost(lower)
+                    || lower.endsWith(".local") || lower.endsWith(".internal")) {
+                return "禁止访问内网、本机或保留地址";
             }
             return null;
         } catch (Exception e) {

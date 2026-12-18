@@ -68,6 +68,7 @@
                a.is_top,
                a.audit_status,
                a.view_count,
+               a.favorite_count,
                a.publish_time,
                a.create_time,
                a.update_time,

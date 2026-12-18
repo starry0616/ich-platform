@@ -1,6 +1,9 @@
 package com.yuxi.ich.admin.controller;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.yuxi.ich.common.query.BaseQuery;
+import com.yuxi.ich.common.response.PageUtil;
 import com.yuxi.ich.admin.entity.SysBanner;
 import com.yuxi.ich.admin.mapper.SysBannerMapper;
 import com.yuxi.ich.admin.service.AuditLogService;
@@ -42,15 +45,14 @@ public class AdminBannerController {
             @RequestParam(value = "status", required = false) Integer status,
             @RequestParam(value = "pageNum", defaultValue = "1") long pageNum,
             @RequestParam(value = "pageSize", defaultValue = "10") long pageSize) {
-        long offset = (pageNum - 1) * pageSize;
+        long safeNum = BaseQuery.normalizePageNum(pageNum);
+        long safeSize = BaseQuery.normalizePageSize(pageSize);
         var query = Wrappers.<SysBanner>lambdaQuery()
                 .eq(status != null, SysBanner::getStatus, status)
                 .orderByAsc(SysBanner::getSortNo)
-                .last("LIMIT " + offset + ", " + pageSize);
-        var countQuery = Wrappers.<SysBanner>lambdaQuery()
-                .eq(status != null, SysBanner::getStatus, status);
-        return Result.success(new PageResult<>(bannerMapper.selectCount(countQuery),
-                bannerMapper.selectList(query), pageNum, pageSize));
+                .orderByAsc(SysBanner::getId);
+        Page<SysBanner> page = bannerMapper.selectPage(new Page<>(safeNum, safeSize), query);
+        return Result.success(PageUtil.of(page));
     }
 
     /** 新增 Banner（接口 66） */

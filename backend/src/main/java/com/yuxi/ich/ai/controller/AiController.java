@@ -52,14 +52,22 @@ public class AiController {
     /** 回答反馈（登录） */
     @PostMapping("/chat/{id}/feedback")
     public Result<Void> feedback(@PathVariable("id") Long id,
+                                 @RequestParam(value = "sessionId", required = false) String sessionId,
                                  @RequestBody Map<String, Boolean> body) {
-        aiService.feedback(id, body.get("useful"));
+        aiService.feedback(id, sessionId, body.get("useful"));
         return Result.success("反馈已记录，感谢你的参与", null);
     }
 
     /** 引用来源（公开） */
     @GetMapping("/chat/{id}/refs")
-    public Result<List<RefItem>> refs(@PathVariable("id") Long id) {
-        return Result.success(aiService.refs(id));
+    public Result<List<RefItem>> refs(@PathVariable("id") Long id,
+                                      @RequestParam(value = "sessionId", required = false) String sessionId) {
+        return Result.success(aiService.refs(id, sessionId));
+    }
+
+    /** AI 服务状态（公开）：仅返回模型是否启用与检索参数，不回显密钥、地址等敏感配置 */
+    @GetMapping("/status")
+    public Result<Map<String, Object>> status() {
+        return Result.success(aiService.aiStatus());
     }
 }

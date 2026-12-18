@@ -40,6 +40,8 @@ public class CmsArticle extends BaseEntity implements Serializable {
     private String auditRemark;
     /** 浏览次数 */
     private Integer viewCount;
+    /** 收藏次数 */
+    private Integer favoriteCount;
     /** 发布时间 */
     private LocalDateTime publishTime;
 
@@ -149,6 +151,14 @@ public class CmsArticle extends BaseEntity implements Serializable {
 
     public void setViewCount(Integer viewCount) {
         this.viewCount = viewCount;
+    }
+
+    public Integer getFavoriteCount() {
+        return favoriteCount;
+    }
+
+    public void setFavoriteCount(Integer favoriteCount) {
+        this.favoriteCount = favoriteCount;
     }
 
     public LocalDateTime getPublishTime() {

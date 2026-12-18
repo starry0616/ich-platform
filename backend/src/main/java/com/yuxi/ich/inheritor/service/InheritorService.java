@@ -13,6 +13,7 @@ import com.yuxi.ich.inheritor.dto.InheritorUpdateRequest;
 import com.yuxi.ich.inheritor.dto.RelatedProjectView;
 import com.yuxi.ich.inheritor.entity.IchInheritor;
 import com.yuxi.ich.inheritor.mapper.IchInheritorMapper;
+import com.yuxi.ich.interaction.service.InteractionService;
 import com.yuxi.ich.project.entity.IchProject;
 import com.yuxi.ich.project.mapper.IchProjectMapper;
 import com.yuxi.ich.user.entity.SysRole;
@@ -44,17 +45,20 @@ public class InheritorService {
     private final SysUserMapper userMapper;
     private final SysRoleMapper roleMapper;
     private final AuditLogService auditLogService;
+    private final InteractionService interactionService;
 
     public InheritorService(IchInheritorMapper inheritorMapper,
                             IchProjectMapper projectMapper,
                             SysUserMapper userMapper,
                             SysRoleMapper roleMapper,
-                            AuditLogService auditLogService) {
+                            AuditLogService auditLogService,
+                            InteractionService interactionService) {
         this.inheritorMapper = inheritorMapper;
         this.projectMapper = projectMapper;
         this.userMapper = userMapper;
         this.roleMapper = roleMapper;
         this.auditLogService = auditLogService;
+        this.interactionService = interactionService;
     }
 
     // ==================== 查询 ====================
@@ -211,6 +215,8 @@ public class InheritorService {
 
         if (certStatus == StatusConstants.CertStatus.CERTIFIED) {
             promoteToInheritor(inheritor.getUserId(), id);
+        } else if (certStatus == StatusConstants.CertStatus.REJECTED) {
+            demoteFromInheritorIfNeeded(inheritor.getUserId(), id);
         }
     }
 
@@ -246,6 +252,54 @@ public class InheritorService {
         update.setRoleId(inheritorRole.getId());
         userMapper.updateById(update);
         log.info("账号 {} 角色已提升为 ROLE_INHERITOR（因档案 {} 认证通过）", userId, inheritorId);
+    }
+
+    /**
+     * 当已认证传承人被驳回或撤销认证时，安全检查并降级角色。
+     *
+     * <p>保护规则：
+     * <ul>
+     *   <li>userId 为空或账号不存在 → 安全跳过</li>
+     *   <li>仅当前角色严格等于 ROLE_INHERITOR 时才降回 ROLE_USER，绝不修改 ROLE_ADMIN / ROLE_USER</li>
+     *   <li>若该账号名下仍有其他已认证传承人档案，则保留 ROLE_INHERITOR，避免误降级</li>
+     * </ul>
+     */
+    private void demoteFromInheritorIfNeeded(Long userId, Long inheritorId) {
+        if (userId == null) {
+            log.info("传承人档案 {} 无关联账号，跳过角色降级", inheritorId);
+            return;
+        }
+        SysUser user = userMapper.selectById(userId);
+        if (user == null) {
+            log.warn("传承人档案 {} 关联的账号 {} 不存在，跳过角色降级", inheritorId, userId);
+            return;
+        }
+        SysRole currentRole = user.getRoleId() == null ? null
+                : roleMapper.selectById(user.getRoleId());
+        if (currentRole == null || !RoleConstants.INHERITOR.equals(currentRole.getRoleCode())) {
+            log.info("账号 {} 当前角色为 {}，非 ROLE_INHERITOR，保持不变",
+                    userId, currentRole == null ? "null" : currentRole.getRoleCode());
+            return;
+        }
+        Long otherCertified = inheritorMapper.selectCount(
+                Wrappers.<IchInheritor>lambdaQuery()
+                        .eq(IchInheritor::getUserId, userId)
+                        .eq(IchInheritor::getCertStatus, StatusConstants.CertStatus.CERTIFIED)
+                        .ne(IchInheritor::getId, inheritorId));
+        if (otherCertified != null && otherCertified > 0) {
+            log.info("账号 {} 仍有 {} 条其他已认证传承人档案，保留 ROLE_INHERITOR", userId, otherCertified);
+            return;
+        }
+        SysRole userRole = roleMapper.selectOne(
+                Wrappers.<SysRole>lambdaQuery().eq(SysRole::getRoleCode, RoleConstants.USER));
+        if (userRole == null) {
+            throw new BizException(ResultCode.ERROR, "角色未初始化：ROLE_USER");
+        }
+        SysUser update = new SysUser();
+        update.setId(userId);
+        update.setRoleId(userRole.getId());
+        userMapper.updateById(update);
+        log.info("账号 {} 角色已降级为 ROLE_USER（因档案 {} 认证被驳回/撤销）", userId, inheritorId);
     }
 
     // ==================== 维护 ====================
@@ -294,13 +348,16 @@ public class InheritorService {
         inheritorMapper.updateById(update);
     }
 
-    /** 逻辑删除 */
+    /** 逻辑删除，并级联清理该传承人下的收藏、点赞、评论等互动记录 */
     @Transactional(rollbackFor = Exception.class)
     public void delete(Long id) {
-        if (inheritorMapper.selectById(id) == null) {
+        IchInheritor exist = inheritorMapper.selectById(id);
+        if (exist == null) {
             throw new BizException(ResultCode.NOT_FOUND, "传承人档案不存在");
         }
         inheritorMapper.deleteById(id);
+        // 多态关联无法靠外键级联，显式清理 TARGET_INHERITOR(4) 下的互动记录，与删除同事务回滚
+        interactionService.clearByTarget(StatusConstants.Interaction.TARGET_INHERITOR, id);
     }
 
     // ==================== 内部工具 ====================
