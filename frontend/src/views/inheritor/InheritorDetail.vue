@@ -1,522 +1,645 @@
-<template>
-  <div class="page-container detail-page" v-loading="loading">
-    <template v-if="inheritor">
-      <el-breadcrumb separator="/" class="crumb">
-        <el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item>
-        <el-breadcrumb-item :to="{ path: '/inheritors' }">传承人</el-breadcrumb-item>
-        <el-breadcrumb-item>{{ inheritor.name }}</el-breadcrumb-item>
-      </el-breadcrumb>
-
-      <div class="detail-grid">
-        <div class="main">
-          <el-card shadow="never">
-            <div class="hero">
-              <el-avatar :size="72" class="avatar">{{ (inheritor.name || '?').charAt(0) }}</el-avatar>
-              <div class="hero-info">
-                <h1 class="name">{{ inheritor.name }}</h1>
-                <div class="sub">{{ inheritor.projectName }}</div>
-                <div class="tags">
-                  <el-tag v-if="inheritor.certStatus === 1" type="success" effect="dark">已认证</el-tag>
-                  <el-tag :type="levelTag" effect="plain">{{ levelText }}</el-tag>
-                  <el-tag v-if="inheritor.region" effect="plain">{{ inheritor.region }}</el-tag>
-                  <el-tag v-if="inheritor.craftYears" effect="plain">从业 {{ inheritor.craftYears }} 年</el-tag>
-                </div>
-              </div>
-            </div>
-
-            <div class="actions">
-              <el-button
-                :type="favState ? 'warning' : 'primary'"
-                :icon="favState ? StarFilled : Star"
-                :loading="favBusy"
-                :disabled="favBusy"
-                @click="toggleFavorite"
-              >
-                {{ favState ? '已关注' : '关注' }}
-              </el-button>
-              <el-button
-                :type="likeState ? 'danger' : 'default'"
-                :loading="likeBusy"
-                :disabled="likeBusy"
-                @click="toggleLike"
-              >
-                {{ likeState ? '已点赞' : '点赞' }}
-              </el-button>
-              <span class="views"><el-icon><View /></el-icon> {{ inheritor.viewCount || 0 }} 次浏览</span>
-            </div>
-
-            <div class="block">
-              <h3>人物介绍</h3>
-              <p class="text">{{ inheritor.intro }}</p>
-            </div>
-
-            <div class="block" v-if="inheritor.works">
-              <h3>代表作品</h3>
-              <p class="text">{{ inheritor.works }}</p>
-            </div>
-
-            <!-- 代表项目（来自项目-传承人关联表，可能多个；仅展示，非管理归属） -->
-            <div class="block" v-if="relatedProjects.length">
-              <h3>代表项目（{{ relatedProjects.length }}）</h3>
-              <div class="proj-list">
-                <router-link
-                  v-for="p in relatedProjects"
-                  :key="p.id"
-                  :to="`/projects/${p.id}`"
-                  class="proj-item"
-                >
-                  <div class="proj-body">
-                    <div class="proj-name">{{ p.projectName }}</div>
-                    <div class="proj-meta">
-                      <el-tag size="small" effect="plain">{{ p.projectCode || '—' }}</el-tag>
-                      <span>{{ p.region || '—' }}</span>
-                      <span v-if="p.batchNo">第{{ p.batchNo }}批</span>
-                    </div>
-                  </div>
-                  <el-icon class="arrow"><ArrowRight /></el-icon>
-                </router-link>
-              </div>
-            </div>
-
-            <!-- 主理体验活动（该传承人主办/主讲的展演、体验课堂、讲座） -->
-            <div class="block">
-              <h3>主理体验活动</h3>
-              <div v-loading="relActLoading" class="rel-act-wrap">
-                <template v-if="!relActLoading && relActivities.length">
-                  <router-link
-                    v-for="a in relActivities"
-                    :key="a.id"
-                    :to="`/activities/${a.id}`"
-                    class="rel-act-item"
-                  >
-                    <el-image :src="resolveUrl(a.coverUrl)" fit="cover" class="rel-act-cover">
-                      <template #error><div class="img-ph-mini"><el-icon><Picture /></el-icon></div></template>
-                    </el-image>
-                    <div class="rel-act-body">
-                      <div class="rel-act-title">{{ a.title }}</div>
-                      <div class="rel-act-meta">
-                        <el-icon><Clock /></el-icon>
-                        <span>{{ formatDate(a.startTime) }}</span>
-                      </div>
-                      <div class="rel-act-meta">
-                        <el-icon><Location /></el-icon>
-                        <span>{{ a.address }}</span>
-                      </div>
-                    </div>
-                    <el-tag size="small" :type="actStatusTag(a.status)">{{ actStatusText(a.status) }}</el-tag>
-                  </router-link>
-                </template>
-                <div v-else-if="!relActLoading && relActFailed" class="rel-act-empty">主理活动加载失败，请稍后重试</div>
-                <div v-else-if="!relActLoading" class="rel-act-empty">该传承人暂未发起体验活动</div>
-              </div>
-            </div>
-
-            <div class="block">
-              <h3>互动评论</h3>
-              <div class="comment-input" v-if="userStore.isLoggedIn">
-                <el-input v-model="commentText" type="textarea" :rows="3" maxlength="500" show-word-limit placeholder="留言致敬…" />
-                <el-button
-                  type="primary"
-                  class="submit-btn"
-                  :loading="commentBusy"
-                  :disabled="commentBusy"
-                  @click="submitComment"
-                >发表评论</el-button>
-              </div>
-              <el-alert v-else type="info" :closable="false" class="login-tip">
-                <template #title>
-                  登录后即可参与评论 <router-link to="/login" class="tip-link">去登录 →</router-link>
-                </template>
-              </el-alert>
-              <div class="comment-list">
-                <div v-for="c in comments" :key="c.id" class="comment-item">
-                  <el-avatar :size="34" class="c-avatar">{{ (c.userNickname || 'U').charAt(0) }}</el-avatar>
-                  <div class="c-body">
-                    <div class="c-head">
-                      <span class="c-name">{{ c.userNickname }}</span>
-                      <span class="c-time">{{ formatDate(c.createTime) }}</span>
-                    </div>
-                    <div class="c-content">{{ c.content }}</div>
-                  </div>
-                </div>
-                <el-empty v-if="!comments.length" description="暂无评论" :image-size="70" />
-              </div>
-            </div>
-          </el-card>
-        </div>
-
-        <div class="side">
-          <el-card shadow="never" class="info-card">
-            <h4>个人档案</h4>
-            <el-descriptions :column="1" size="small" border>
-              <el-descriptions-item label="姓名">{{ inheritor.name }}</el-descriptions-item>
-              <el-descriptions-item label="性别">{{ inheritor.gender === 1 ? '男' : inheritor.gender === 2 ? '女' : '—' }}</el-descriptions-item>
-              <el-descriptions-item label="出生年份">{{ inheritor.birthYear || '—' }}</el-descriptions-item>
-              <el-descriptions-item label="级别">{{ levelText }}</el-descriptions-item>
-              <el-descriptions-item label="地区">{{ inheritor.region || '—' }}</el-descriptions-item>
-              <el-descriptions-item label="所属项目">{{ inheritor.projectName || '—' }}</el-descriptions-item>
-              <el-descriptions-item label="从业年限">{{ inheritor.craftYears ? `${inheritor.craftYears} 年` : '—' }}</el-descriptions-item>
-              <el-descriptions-item label="证书编号">{{ inheritor.certNo || '—' }}</el-descriptions-item>
-            </el-descriptions>
-          </el-card>
-        </div>
-      </div>
-    </template>
-  </div>
-</template>
-
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { ElMessage } from 'element-plus'
-import { Star, StarFilled, View, Clock, Location, Picture, ArrowRight } from '@element-plus/icons-vue'
-import { getInheritorDetail } from '@/api/inheritor'
-import { getActivityList } from '@/api/activity'
-import { favorite, like, comment, getComments, getInteractionState } from '@/api/interaction'
-import { useUserStore } from '@/stores/user'
-import { resolveUrl, formatDate } from '@/utils/format'
+import { ArrowRight } from '@element-plus/icons-vue'
+import { getInheritorDetail, getInheritorList } from '@/api/inheritor'
+import { resolveUrl } from '@/utils/format'
+import { resolveProjectCover } from '@/utils/realImages'
+import { shouldUsePlaceholder } from '@/utils/placeholder'
+import {
+  cleanDisplayCopy,
+  resolveInheritorVisual,
+  buildInheritorTimeline
+} from '@/utils/heritageDisplay'
+import SealMark from '@/components/front/SealMark.vue'
 
 const route = useRoute()
-const userStore = useUserStore()
-const id = route.params.id
-
 const inheritor = ref(null)
-const relatedProjects = ref([])
-const comments = ref([])
-const relActivities = ref([])
-const relActLoading = ref(false)
-const relActFailed = ref(false)
-const favState = ref(false)
-const likeState = ref(false)
-const commentText = ref('')
+const peerInheritors = ref([])
 const loading = ref(false)
-// 三个操作各自独立的提交锁，请求结束在 finally 恢复
-const favBusy = ref(false)
-const likeBusy = ref(false)
-const commentBusy = ref(false)
+const loadFailed = ref(false)
 
-const levelText = computed(() => ({ 1: '国家级', 2: '省级', 3: '市级', 4: '县级' }[inheritor.value && inheritor.value.level] || ''))
-const levelTag = computed(() => ({ 1: 'danger', 2: 'warning', 3: 'primary', 4: 'info' }[inheritor.value && inheritor.value.level] || 'info'))
+const LEVELS = { 1: '国家级', 2: '省级', 3: '市级', 4: '县级' }
+function lvlText(l) { return LEVELS[l] || '代表性' }
 
-function actStatusText(s) {
-  return { 1: '报名中', 2: '进行中', 3: '已结束', 0: '待审核' }[s] || '未知'
-}
-function actStatusTag(s) {
-  return { 1: 'success', 2: 'primary', 3: 'info', 0: 'warning' }[s] || 'info'
-}
+const visual = computed(() => resolveInheritorVisual(inheritor.value))
 
-async function load() {
+const statementText = computed(() => {
+  const h = inheritor.value
+  if (!h) return ''
+  const cleaned = cleanDisplayCopy(h.intro)
+  if (cleaned) return cleaned
+  const segs = []
+  if (h.projectName) segs.push(`长期投身「${h.projectName}」保护与传习实践`)
+  if (h.craftYears) segs.push(`累计从业 ${h.craftYears} 年`)
+  if (h.region) segs.push(`扎根${h.region}守艺传薪`)
+  return segs.length ? `${segs.join('，')}。` : '长期从事非物质文化遗产保护与活态传承工作。'
+})
+
+const timeline = computed(() => buildInheritorTimeline(inheritor.value))
+
+const relatedProjects = computed(() => {
+  const h = inheritor.value || {}
+  const list = Array.isArray(h.relatedProjects) ? h.relatedProjects : []
+  return list.map((p) => {
+    const cover = resolveProjectCover(p)
+    return {
+      ...p,
+      resolvedCover: cover && !shouldUsePlaceholder(cover) ? cover : '',
+      cleanSummary: cleanDisplayCopy(p.summary)
+    }
+  })
+})
+
+const infoRows = computed(() => {
+  const h = inheritor.value || {}
+  return [
+    { k: '性别', v: h.gender === 1 ? '男' : h.gender === 2 ? '女' : '' },
+    { k: '出生年份', v: h.birthYear ? `${h.birthYear} 年` : '' },
+    { k: '认定级别', v: lvlText(h.level) },
+    { k: '所属地区', v: h.region },
+    { k: '从业年限', v: h.craftYears ? `${h.craftYears} 年` : '' },
+    { k: '证书编号', v: h.certNo }
+  ].filter((r) => r.v)
+})
+
+async function loadData(id) {
   loading.value = true
+  loadFailed.value = false
   try {
-    const res = await getInheritorDetail(id)
-    inheritor.value = res.data
-    relatedProjects.value = (inheritor.value && inheritor.value.relatedProjects) || []
-    loadComments()
-    loadState()
-    loadRelActivities()
+    const [detailRes, listRes] = await Promise.all([
+      getInheritorDetail(id),
+      getInheritorList({ page: 1, size: 6 }).catch(() => ({ data: [] }))
+    ])
+    inheritor.value = detailRes.data || null
+    const rawList = (listRes.data && listRes.data.records) || listRes.data || []
+    peerInheritors.value = rawList.filter((item) => String(item.id) !== String(id)).slice(0, 2)
   } catch (e) {
-    ElMessage.error('传承人信息不存在')
+    inheritor.value = null
+    loadFailed.value = true
   } finally {
     loading.value = false
   }
 }
 
-/** 加载该传承人主理的体验活动（最多 3 条，inheritorId 由后端精确过滤） */
-async function loadRelActivities() {
-  relActLoading.value = true
-  relActFailed.value = false
-  try {
-    const res = await getActivityList({ inheritorId: Number(id), page: 1, size: 3 })
-    relActivities.value = (res.data && res.data.records) || []
-  } catch (e) {
-    relActFailed.value = true
-    relActivities.value = []
-  } finally {
-    relActLoading.value = false
-  }
-}
-
-async function loadComments() {
-  try {
-    const res = await getComments({ targetType: 4, targetId: id, page: 1, size: 100 })
-    comments.value = (res.data && (res.data.records || res.data)) || []
-  } catch (e) {}
-}
-
-async function loadState() {
-  if (!userStore.isLoggedIn) return
-  try {
-    const res = await getInteractionState(4, id)
-    favState.value = !!(res.data && res.data.favorited)
-    likeState.value = !!(res.data && res.data.liked)
-  } catch (e) {}
-}
-
-async function toggleFavorite() {
-  if (!userStore.isLoggedIn) return ElMessage.warning('请先登录')
-  if (favBusy.value) return
-  favBusy.value = true
-  try {
-    const res = await favorite(4, Number(id));
-    // 仅在接口成功后更新状态（非乐观更新）；后端 toggle 返回 { active }，兼容旧字段 favorited
-    favState.value = !!(res.data && (res.data.active !== undefined ? res.data.active : res.data.favorited))
-    ElMessage.success(favState.value ? '关注成功' : '已取消关注')
-  } catch (e) {
-    ElMessage.error(e.message)
-  } finally {
-    favBusy.value = false
-  }
-}
-
-async function toggleLike() {
-  if (!userStore.isLoggedIn) return ElMessage.warning('请先登录')
-  if (likeBusy.value) return
-  likeBusy.value = true
-  try {
-    const res2 = await like(4, Number(id));
-    // 仅在接口成功后更新状态（非乐观更新）
-    likeState.value = !!(res2.data && (res2.data.active !== undefined ? res2.data.active : res2.data.liked))
-  } catch (e) {
-    ElMessage.error(e.message)
-  } finally {
-    likeBusy.value = false
-  }
-}
-
-async function submitComment() {
-  if (!commentText.value.trim()) return ElMessage.warning('请输入评论内容')
-  if (commentBusy.value) return
-  commentBusy.value = true
-  try {
-    await comment({ targetType: 4, targetId: Number(id), content: commentText.value.trim() })
-    // 仅在接口成功后清空输入；失败时保留用户已输入内容
-    commentText.value = ''
-    ElMessage.success('评论成功')
-    loadComments()
-  } catch (e) {
-    ElMessage.error(e.message)
-  } finally {
-    commentBusy.value = false
-  }
-}
-
-onMounted(load)
+onMounted(() => loadData(route.params.id))
+watch(() => route.params.id, (nextId) => {
+  if (nextId) loadData(nextId)
+})
 </script>
 
+<template>
+  <div class="dossier" v-loading="loading" element-loading-background="rgba(245,237,221,.72)">
+    <div class="wrap" v-if="inheritor">
+      <nav class="dossier__crumb" aria-label="位置">
+        <router-link to="/">首页</router-link>
+        <span>/</span>
+        <router-link to="/inheritors">人物谱</router-link>
+        <span>/</span>
+        <span class="is-current">{{ inheritor.name }}</span>
+      </nav>
+
+      <div class="dossier__grid">
+        <!-- 左：肖像/技艺实景 + 竖排名刺（整页仅此处用一枚朱砂印） -->
+        <aside class="nameplate">
+          <figure class="nameplate__visual">
+            <img
+              class="hero-zoom"
+              v-if="visual.url"
+              :src="resolveUrl(visual.url)"
+              :alt="visual.caption"
+              :style="{ objectPosition: visual.position }"
+              decoding="async"
+              fetchpriority="high"
+            />
+            <div v-else class="nameplate__fallback">
+              <span class="vert">{{ inheritor.name }}</span>
+            </div>
+            <figcaption v-if="visual.caption" class="nameplate__cap">
+              {{ visual.caption }}
+            </figcaption>
+          </figure>
+
+          <div class="nameplate__card">
+            <div class="nameplate__head">
+              <h1 class="nameplate__name">{{ inheritor.name }}</h1>
+              <SealMark char="传" :size="30" />
+            </div>
+            <div class="nameplate__craft">{{ inheritor.projectName || '非遗传承' }}</div>
+            <div class="nameplate__tags">
+              <span class="lvl" :class="{ 'is-nat': inheritor.level === 1 }">{{ lvlText(inheritor.level) }}传承人</span>
+              <span v-if="inheritor.craftYears" class="years">从业 {{ inheritor.craftYears }} 年</span>
+            </div>
+            <div class="nameplate__foot">
+              <span>{{ inheritor.region || '—' }}</span>
+              <span v-if="inheritor.certNo" class="cert">{{ inheritor.certNo }}</span>
+            </div>
+          </div>
+        </aside>
+
+        <!-- 右：自述引言 → 从艺年表 → 关联馆藏 → 紧凑档案 -->
+        <main class="dossier__main">
+          <section class="quote-sec">
+            <span class="sec-label">人物小传</span>
+            <blockquote class="quote-sec__text">“{{ statementText }}”</blockquote>
+            <div class="quote-sec__by">—— {{ inheritor.name }} · {{ inheritor.projectName || '代表性传承人' }}</div>
+          </section>
+
+          <section class="timeline-sec" v-if="timeline.length">
+            <div class="sec-bar">
+              <h2>从艺年表</h2>
+              <span>依据在册档案整理</span>
+            </div>
+            <ol class="timeline" v-reveal.seq>
+              <li v-for="(item, idx) in timeline" :key="idx" class="timeline__item">
+                <div class="timeline__year">{{ item.year }}</div>
+                <div class="timeline__content">
+                  <h3>{{ item.label }}</h3>
+                  <p>{{ item.detail }}</p>
+                </div>
+              </li>
+            </ol>
+          </section>
+
+          <!-- 接入 API 已返回的 relatedProjects，展示代表性项目封面与入口 -->
+          <section class="works-sec">
+            <div class="sec-bar">
+              <h2>相关馆藏项目</h2>
+              <span>{{ relatedProjects.length ? `${relatedProjects.length} 项关联档案` : '技艺脉络' }}</span>
+            </div>
+
+            <div v-if="relatedProjects.length" class="works-list">
+              <router-link
+                v-for="p in relatedProjects"
+                :key="p.id"
+                :to="`/projects/${p.id}`"
+                class="work-card"
+              >
+                <div class="work-card__media">
+                  <img
+                    v-if="p.resolvedCover"
+                    :src="resolveUrl(p.resolvedCover)"
+                    :alt="p.projectName"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <div v-else class="work-card__ph">{{ (p.projectName || '艺').charAt(0) }}</div>
+                </div>
+                <div class="work-card__body">
+                  <div class="work-card__meta">
+                    <span v-if="p.projectCode" class="cert">{{ p.projectCode }}</span>
+                    <span v-if="p.level">{{ lvlText(p.level) }}</span>
+                    <span v-if="p.region">{{ p.region }}</span>
+                  </div>
+                  <h3>{{ p.projectName }}</h3>
+                  <p v-if="p.cleanSummary">{{ p.cleanSummary }}</p>
+                  <span class="work-card__link">进入项目数字展厅 <el-icon><ArrowRight /></el-icon></span>
+                </div>
+              </router-link>
+            </div>
+
+            <div v-else class="works-fallback">
+              <p>所承技艺：<strong>{{ inheritor.projectName || '地方非遗代表性项目' }}</strong></p>
+              <router-link
+                :to="{ path: '/projects', query: inheritor.projectName ? { keyword: inheritor.projectName } : {} }"
+                class="link-line"
+              >在非遗图录中检索相关馆藏</router-link>
+            </div>
+          </section>
+
+          <!-- 紧凑档案条 -->
+          <section class="meta-sec" v-if="infoRows.length">
+            <div class="sec-bar">
+              <h2>基础档案</h2>
+            </div>
+            <dl class="meta-grid">
+              <div v-for="row in infoRows" :key="row.k" class="meta-cell">
+                <dt>{{ row.k }}</dt>
+                <dd>{{ row.v }}</dd>
+              </div>
+            </dl>
+          </section>
+
+          <!-- 同谱传承人延伸阅读 -->
+          <section class="peers-sec" v-if="peerInheritors.length">
+            <div class="sec-bar">
+              <h2>同谱守艺人</h2>
+              <router-link to="/inheritors" class="link-line">返回完整人物谱</router-link>
+            </div>
+            <div class="peers-grid">
+              <router-link
+                v-for="peer in peerInheritors"
+                :key="peer.id"
+                :to="`/inheritors/${peer.id}`"
+                class="peer-card"
+              >
+                <div class="peer-card__thumb">
+                  <img
+                    v-if="resolveInheritorVisual(peer).url"
+                    :src="resolveUrl(resolveInheritorVisual(peer).url)"
+                    :alt="peer.name"
+                    loading="lazy"
+                  />
+                </div>
+                <div class="peer-card__info">
+                  <strong>{{ peer.name }}</strong>
+                  <span>{{ peer.projectName || '非遗传承' }}</span>
+                  <em>{{ peer.region }}</em>
+                </div>
+              </router-link>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <div v-else-if="!loading && loadFailed" class="wrap dossier__state">
+      <h1>未能读取该传承人档案</h1>
+      <p>档案可能不存在或暂时不可访问。</p>
+      <router-link to="/inheritors" class="btn btn--ghost btn--sm">返回人物谱</router-link>
+    </div>
+  </div>
+</template>
+
 <style scoped>
-.crumb {
-  margin-bottom: 14px;
+.dossier {
+  padding: clamp(24px, 3.5vw, 44px) 0 clamp(64px, 8vw, 108px);
 }
-.detail-grid {
-  display: grid;
-  grid-template-columns: 1fr 300px;
-  gap: 16px;
-}
-.hero {
+.dossier__crumb {
   display: flex;
-  gap: 18px;
-  align-items: center;
-  margin-bottom: 16px;
-}
-.avatar {
-  background: #8b4513;
-  color: #fff;
-  font-size: 28px;
-  font-weight: bold;
-}
-.name {
-  font-size: 26px;
-  color: #5a4632;
-}
-.sub {
-  color: #999;
-  font-size: 14px;
-  margin: 4px 0 8px;
-}
-.tags {
-  display: flex;
-  gap: 6px;
   flex-wrap: wrap;
-}
-.actions {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  margin-bottom: 16px;
-}
-.views {
-  margin-left: auto;
-  color: #aaa;
-  font-size: 13px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.block {
-  margin-top: 20px;
-  padding-top: 16px;
-  border-top: 1px solid #f0ece4;
-}
-.block h3 {
-  font-size: 17px;
-  color: #5a4632;
-  margin-bottom: 10px;
-}
-.text {
-  line-height: 1.9;
-  color: #555;
-  white-space: pre-wrap;
-}
-/* 代表项目列表（关联表只读展示） */
-.proj-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.proj-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  background: #faf6ee;
-  border: 1px solid #f0e6d2;
-  border-radius: 8px;
-  padding: 12px 14px;
-}
-.proj-body {
-  flex: 1;
-  min-width: 0;
-}
-.proj-name {
-  font-weight: 600;
-  font-size: 15px;
-  color: #5a4632;
-  margin-bottom: 4px;
-}
-.proj-meta {
-  display: flex;
-  align-items: center;
   gap: 8px;
-  color: #999;
-  font-size: 12px;
+  font-size: var(--fs-2xs);
+  color: var(--ink-400);
+  letter-spacing: .1em;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: clamp(24px, 3.5vw, 40px);
 }
-.arrow {
-  margin-left: auto;
-  color: #c9b79c;
+.dossier__crumb a:hover { color: var(--cinnabar); }
+.dossier__crumb .is-current { color: var(--ink-700); }
+
+.dossier__grid {
+  display: grid;
+  grid-template-columns: 350px minmax(0, 1fr);
+  gap: clamp(32px, 5vw, 72px);
+  align-items: start;
 }
-/* 主理体验活动卡片（与项目详情/活动列表同风格，路由 /activities/{id}） */
-.rel-act-wrap {
-  min-height: 40px;
+
+/* ---------- 左侧：肖像/实景 + 名刺 ---------- */
+.nameplate {
+  position: sticky;
+  top: calc(var(--header-h) + 24px);
+  background: var(--paper-50);
+  border: 1px solid var(--line);
 }
-.rel-act-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  background: #faf6ee;
-  border: 1px solid #f0e6d2;
-  border-radius: 10px;
-  padding: 10px 12px;
-  margin-bottom: 10px;
-  transition: box-shadow 0.3s ease, transform 0.3s ease;
-}
-.rel-act-item:hover {
-  box-shadow: 0 6px 16px rgba(139, 69, 19, 0.12);
-  transform: translateY(-2px);
-}
-.rel-act-cover {
-  width: 84px;
-  height: 60px;
-  border-radius: 6px;
-  flex-shrink: 0;
+.nameplate__visual {
+  position: relative;
+  aspect-ratio: 4 / 3;
   overflow: hidden;
+  background: var(--pine-deep);
 }
-.img-ph-mini {
+.nameplate__visual img {
   width: 100%;
   height: 100%;
+  object-fit: cover;
+}
+.nameplate__fallback {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  color: var(--paper-50);
+  font-family: var(--font-serif);
+  font-size: 40px;
+  letter-spacing: .22em;
+}
+.nameplate__cap {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+  padding: 4px 10px;
+  background: rgba(19, 36, 31, .78);
+  color: rgba(252, 248, 240, .9);
+  font-size: 11px;
+  letter-spacing: .06em;
+}
+.nameplate__card {
+  padding: 22px 24px 24px;
+}
+.nameplate__head {
   display: flex;
   align-items: center;
-  justify-content: center;
-  background: #f0ece4;
-  color: #c9b79c;
+  justify-content: space-between;
+  gap: 12px;
 }
-.rel-act-body {
-  flex: 1;
-  min-width: 0;
+.nameplate__name {
+  font-family: var(--font-serif);
+  font-size: clamp(32px, 3vw, 40px);
+  letter-spacing: .16em;
+  line-height: 1.15;
 }
-.rel-act-title {
-  font-weight: 600;
-  font-size: 14px;
-  color: #5a4632;
-  margin-bottom: 4px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.rel-act-meta {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  color: #888;
-  font-size: 12px;
-  margin-bottom: 2px;
-}
-.rel-act-empty {
-  color: #b9a98f;
-  font-size: 13px;
-  text-align: center;
-  padding: 18px 0;
-}
-.comment-input {
-  margin-bottom: 14px;
-}
-.submit-btn {
+.nameplate__craft {
   margin-top: 8px;
-  float: right;
+  font-size: var(--fs-md);
+  color: var(--ink-700);
+  font-family: var(--font-serif);
 }
-.login-tip {
-  margin-bottom: 14px;
-}
-.tip-link {
-  color: #8b4513;
-  margin-left: 6px;
-}
-.comment-item {
+.nameplate__tags {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 10px;
-  padding: 12px 0;
-  border-bottom: 1px solid #f5f2ec;
+  margin-top: 14px;
 }
-.c-avatar {
-  background: #d2b48c;
-  color: #fff;
-  flex-shrink: 0;
+.lvl {
+  padding: 2px 9px;
+  font-size: 11px;
+  letter-spacing: .12em;
+  border: 1px solid var(--line-gold);
+  color: var(--gold-deep);
 }
-.c-body {
-  flex: 1;
+.lvl.is-nat {
+  background: var(--cinnabar);
+  border-color: var(--cinnabar);
+  color: var(--paper-50);
 }
-.c-head {
+.years {
+  font-size: var(--fs-xs);
+  color: var(--ink-500);
+}
+.nameplate__foot {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-soft);
   display: flex;
   justify-content: space-between;
-  margin-bottom: 4px;
+  gap: 10px;
+  font-size: var(--fs-xs);
+  color: var(--ink-400);
 }
-.c-name {
-  font-weight: 600;
-  font-size: 13px;
-  color: #5a4632;
+.cert {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ink-400);
 }
-.c-time {
-  color: #bbb;
-  font-size: 12px;
+
+/* ---------- 右侧正文 ---------- */
+.dossier__main {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(32px, 4vw, 48px);
+  min-width: 0;
 }
-.c-content {
-  color: #555;
-  font-size: 14px;
-  line-height: 1.6;
-}
-.info-card h4 {
-  font-size: 15px;
-  color: #5a4632;
+
+.sec-label {
+  display: inline-block;
+  font-size: var(--fs-2xs);
+  letter-spacing: .2em;
+  color: var(--gold-deep);
   margin-bottom: 12px;
-  border-left: 3px solid #8b4513;
-  padding-left: 8px;
+}
+.quote-sec {
+  padding-bottom: clamp(24px, 3vw, 34px);
+  border-bottom: 1px solid var(--line-gold);
+}
+.quote-sec__text {
+  font-family: var(--font-serif);
+  font-size: clamp(20px, 2.2vw, 26px);
+  line-height: 1.75;
+  color: var(--ink-900);
+  letter-spacing: .03em;
+}
+.quote-sec__by {
+  margin-top: 14px;
+  font-size: var(--fs-xs);
+  color: var(--ink-400);
+  letter-spacing: .08em;
+}
+
+.sec-bar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 20px;
+}
+.sec-bar h2 {
+  font-size: clamp(19px, 1.9vw, 23px);
+  letter-spacing: .12em;
+}
+.sec-bar > span {
+  font-size: var(--fs-2xs);
+  color: var(--ink-400);
+  letter-spacing: .08em;
+}
+
+/* 年表 */
+.timeline {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 18px;
+}
+.timeline__item {
+  padding: 16px 18px;
+  background: rgba(252, 248, 240, .62);
+  border-top: 2px solid var(--gold);
+  border-left: 1px solid var(--line-soft);
+  border-right: 1px solid var(--line-soft);
+  border-bottom: 1px solid var(--line-soft);
+}
+.timeline__year {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  color: var(--cinnabar);
+  line-height: 1.2;
+}
+.timeline__content h3 {
+  margin-top: 8px;
+  font-size: var(--fs-sm);
+  color: var(--ink-900);
+  letter-spacing: .06em;
+}
+.timeline__content p {
+  margin-top: 6px;
+  font-size: var(--fs-xs);
+  line-height: 1.75;
+  color: var(--ink-500);
+}
+
+/* 关联馆藏 */
+.works-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.work-card {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  background: var(--paper-50);
+  border: 1px solid var(--line);
+  transition: border-color .3s;
+}
+.work-card:hover { border-color: var(--cinnabar); }
+.work-card__media {
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: var(--paper-200);
+}
+.work-card__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform .8s var(--ease-out);
+}
+.work-card:hover .work-card__media img { transform: scale(1.04); }
+.work-card__ph {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-serif);
+  font-size: 36px;
+  color: var(--ink-400);
+}
+.work-card__body {
+  display: flex;
+  flex-direction: column;
+  padding: 18px 22px;
+}
+.work-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: 11.5px;
+  color: var(--ink-400);
+}
+.work-card__body h3 {
+  margin-top: 8px;
+  font-size: 22px;
+  letter-spacing: .06em;
+  color: var(--ink-900);
+  transition: color .25s;
+}
+.work-card:hover .work-card__body h3 { color: var(--cinnabar); }
+.work-card__body p {
+  margin-top: 8px;
+  font-size: var(--fs-xs);
+  line-height: 1.8;
+  color: var(--ink-500);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.work-card__link {
+  margin-top: auto;
+  padding-top: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-xs);
+  color: var(--cinnabar);
+  letter-spacing: .08em;
+}
+
+.works-fallback {
+  padding: 20px 22px;
+  background: rgba(252, 248, 240, .6);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--fs-sm);
+  color: var(--ink-600);
+}
+
+/* 紧凑档案网格 */
+.meta-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 28px;
+  padding: 20px 22px;
+  background: rgba(252, 248, 240, .55);
+  border: 1px solid var(--line);
+}
+.meta-cell dt {
+  font-size: 11px;
+  color: var(--ink-400);
+  letter-spacing: .12em;
+}
+.meta-cell dd {
+  margin-top: 4px;
+  font-size: var(--fs-sm);
+  color: var(--ink-800);
+  font-weight: 500;
+}
+
+/* 同谱延伸 */
+.peers-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.peer-card {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  padding: 12px;
+  background: var(--paper-50);
+  border: 1px solid var(--line);
+  transition: border-color .25s;
+}
+.peer-card:hover { border-color: var(--gold); }
+.peer-card__thumb {
+  width: 96px;
+  height: 72px;
+  overflow: hidden;
+  background: var(--pine-deep);
+}
+.peer-card__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.peer-card__info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.peer-card__info strong {
+  font-family: var(--font-serif);
+  font-size: var(--fs-md);
+  color: var(--ink-900);
+}
+.peer-card:hover .peer-card__info strong { color: var(--cinnabar); }
+.peer-card__info span { font-size: var(--fs-xs); color: var(--ink-600); }
+.peer-card__info em { font-style: normal; font-size: 11px; color: var(--ink-400); }
+
+.dossier__state {
+  text-align: center;
+  padding: 72px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+@media (max-width: 1024px) {
+  .dossier__grid { grid-template-columns: 1fr; }
+  .nameplate { position: static; display: grid; grid-template-columns: 280px minmax(0, 1fr); }
+  .meta-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .nameplate { grid-template-columns: 1fr; }
+  .work-card { grid-template-columns: 1fr; }
+  .peers-grid { grid-template-columns: 1fr; }
+  .meta-grid { grid-template-columns: 1fr 1fr; }
 }
 </style>

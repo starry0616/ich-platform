@@ -16,3 +16,7 @@ export function postFeedback(id, data) {
 export function getChatRefs(id) {
   return request.get(`/ai/chat/${id}/refs`)
 }
+
+export function getAiStatus() {
+  return request.get('/ai/status')
+}

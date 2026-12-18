@@ -45,6 +45,13 @@ export function auditActivity(id, status, remark) {
   return request.put(`/activity/${id}/audit`, null, { params })
 }
 
+// 管理员手动变更已发布活动状态（1 报名中 / 2 报名结束 / 3 进行中 / 4 已结束 / 5 已取消）
+export function updateActivityStatus(id, status, remark) {
+  const params = { status }
+  if (remark) params.remark = remark
+  return request.put(`/activity/${id}/status`, null, { params })
+}
+
 export function createActivity(data) {
   return request.post('/activity', data)
 }

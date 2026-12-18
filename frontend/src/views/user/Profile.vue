@@ -1,170 +1,81 @@
-<template>
-  <div class="page-container">
-    <div class="profile-wrap">
-      <el-card shadow="never" class="profile-card" v-loading="loading">
-        <div class="head">
-          <el-avatar :size="64" :src="resolveUrl(profile.avatar)" class="avatar">{{ avatarText }}</el-avatar>
-          <div class="info">
-            <div class="name">{{ profile.nickname || profile.username }}</div>
-            <div class="sub">@{{ profile.username }} · {{ roleText }}</div>
-          </div>
-        </div>
-        <el-divider />
-        <el-form :model="form" label-width="90px" class="form">
-          <el-form-item label="昵称">
-            <el-input v-model="form.nickname" placeholder="请输入昵称" />
-          </el-form-item>
-          <el-form-item label="手机号">
-            <el-input v-model="form.phone" placeholder="请输入手机号" />
-          </el-form-item>
-          <el-form-item label="邮箱">
-            <el-input v-model="form.email" placeholder="请输入邮箱" />
-          </el-form-item>
-          <el-form-item label="头像">
-            <div class="avatar-upload">
-              <el-upload :show-file-list="false" :http-request="doUploadAvatar" accept="image/*">
-                <el-button type="primary" plain>上传头像</el-button>
-              </el-upload>
-              <el-input v-model="form.avatar" placeholder="或粘贴头像 URL" class="avatar-input" />
-            </div>
-          </el-form-item>
-          <el-form-item>
-            <el-button type="primary" @click="saveProfile">保存资料</el-button>
-          </el-form-item>
-        </el-form>
-
-        <el-divider>修改密码</el-divider>
-        <el-form :model="pwd" label-width="90px" class="form">
-          <el-form-item label="原密码">
-            <el-input v-model="pwd.oldPassword" type="password" show-password />
-          </el-form-item>
-          <el-form-item label="新密码">
-            <el-input v-model="pwd.newPassword" type="password" show-password placeholder="8-64 位，含字母和数字" />
-          </el-form-item>
-          <el-form-item>
-            <el-button type="warning" plain @click="savePassword">修改密码</el-button>
-          </el-form-item>
-        </el-form>
-      </el-card>
-    </div>
-  </div>
-</template>
-
 <script setup>
-import { ref, computed, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
-import { getProfile, updateProfile, updatePassword, updateAvatar } from '@/api/user'
 import { useUserStore } from '@/stores/user'
-import { resolveUrl } from '@/utils/format'
-import { uploadMedia } from '@/api/media'
+import { getProfile, updateProfile } from '@/api/user'
+import UserCenterShell from '@/components/user/UserCenterShell.vue'
 
 const userStore = useUserStore()
-const loading = ref(false)
 const profile = ref({})
+const loading = ref(false)
+const saving = ref(false)
 const form = reactive({ nickname: '', phone: '', email: '', avatar: '' })
-const pwd = reactive({ oldPassword: '', newPassword: '' })
 
-const avatarText = computed(() => (profile.value.nickname || profile.value.username || 'U').charAt(0).toUpperCase())
-const roleText = computed(() => {
-  const r = userStore.user && userStore.user.roleCode
-  return { ROLE_ADMIN: '管理员', ROLE_INHERITOR: '非遗传承人', ROLE_USER: '普通用户' }[r] || '普通用户'
-})
-
-async function load() {
+onMounted(async () => {
   loading.value = true
   try {
     const res = await getProfile()
     profile.value = res.data || {}
-    form.nickname = profile.value.nickname || ''
-    form.phone = profile.value.phone || ''
-    form.email = profile.value.email || ''
-    form.avatar = profile.value.avatar || ''
+    Object.assign(form, {
+      nickname: profile.value.nickname || '',
+      phone: profile.value.phone || '',
+      email: profile.value.email || '',
+      avatar: profile.value.avatar || ''
+    })
+  } catch (e) {}
+  loading.value = false
+})
+
+async function doSave() {
+  saving.value = true
+  try {
+    await updateProfile({ ...form })
+    ElMessage.success('个人资料已更新')
+    userStore.refreshMe()
   } catch (e) {
-    ElMessage.error(e.message)
+    ElMessage.error((e && e.message) || '保存失败')
   } finally {
-    loading.value = false
+    saving.value = false
   }
 }
-
-async function saveProfile() {
-  try {
-    await updateProfile({ nickname: form.nickname, phone: form.phone, email: form.email, avatar: form.avatar })
-    // 同步 store
-    userStore.user.nickname = form.nickname
-    localStorage.setItem('ich_user', JSON.stringify(userStore.user))
-    ElMessage.success('保存成功')
-    load()
-  } catch (e) {
-    ElMessage.error(e.message)
-  }
-}
-
-async function doUploadAvatar(opt) {
-  try {
-    // 先经媒体接口上传拿 URL，再调用头像接口
-    const res = await uploadMedia(opt.file)
-    const url = res.data || ''
-    const avatarUrl = typeof url === 'string' ? url : (url.url || url)
-    await updateAvatar(avatarUrl)
-    form.avatar = avatarUrl
-    userStore.user.avatar = avatarUrl
-    localStorage.setItem('ich_user', JSON.stringify(userStore.user))
-    ElMessage.success('头像已更新')
-  } catch (e) {
-    ElMessage.error(e.message)
-  }
-}
-
-async function savePassword() {
-  if (pwd.newPassword.length < 8) return ElMessage.warning('新密码至少 8 位')
-  try {
-    await updatePassword({ oldPassword: pwd.oldPassword, newPassword: pwd.newPassword })
-    ElMessage.success('密码修改成功')
-    pwd.oldPassword = ''
-    pwd.newPassword = ''
-  } catch (e) {
-    ElMessage.error(e.message)
-  }
-}
-
-onMounted(load)
 </script>
 
+<template>
+  <UserCenterShell title="个人资料" subtitle="维护您的馆友昵称与联络信息，用于活动报名与消息通知。">
+    <div v-loading="loading" class="prof-wrap">
+      <el-form :model="form" label-position="top" class="prof-form">
+        <div class="prof-grid">
+          <el-form-item label="登录账号">
+            <el-input :model-value="profile.username || userStore.user?.username || ''" disabled />
+          </el-form-item>
+          <el-form-item label="显示昵称">
+            <el-input v-model="form.nickname" placeholder="请输入昵称" maxlength="30" />
+          </el-form-item>
+          <el-form-item label="手机号">
+            <el-input v-model="form.phone" placeholder="请输入手机号" maxlength="20" />
+          </el-form-item>
+          <el-form-item label="电子邮箱">
+            <el-input v-model="form.email" placeholder="请输入邮箱" maxlength="60" />
+          </el-form-item>
+        </div>
+
+        <el-form-item label="头像链接（选填）">
+          <el-input v-model="form.avatar" placeholder="粘贴头像图片 URL，留空则显示姓氏印章" />
+        </el-form-item>
+
+        <div class="prof-foot">
+          <button type="button" class="btn" :disabled="saving" @click="doSave">
+            {{ saving ? '保存中…' : '保存修改' }}
+          </button>
+        </div>
+      </el-form>
+    </div>
+  </UserCenterShell>
+</template>
+
 <style scoped>
-.profile-wrap {
-  max-width: 720px;
-  margin: 0 auto;
-}
-.head {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-.avatar {
-  background: #8b4513;
-  color: #fff;
-  font-size: 24px;
-  font-weight: bold;
-}
-.name {
-  font-size: 20px;
-  font-weight: 700;
-  color: #333;
-}
-.sub {
-  color: #999;
-  font-size: 13px;
-  margin-top: 4px;
-}
-.form {
-  max-width: 460px;
-}
-.avatar-upload {
-  display: flex;
-  gap: 10px;
-  width: 100%;
-}
-.avatar-input {
-  flex: 1;
-}
+.prof-form { max-width: 680px; }
+.prof-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 24px; }
+.prof-foot { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line-soft); }
+@media (max-width: 640px) { .prof-grid { grid-template-columns: 1fr; } }
 </style>

@@ -55,7 +55,11 @@ const routes = [
 
 const router = createRouter({
   history: createWebHistory(),
-  routes
+  routes,
+  scrollBehavior(to, from, savedPosition) {
+    if (savedPosition) return savedPosition
+    return { top: 0, left: 0 }
+  }
 })
 
 // 全局前置守卫：登录与管理员权限
@@ -84,3 +88,5 @@ router.beforeEach((to, from, next) => {
 })
 
 export default router
+
+

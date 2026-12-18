@@ -1,100 +1,164 @@
 <template>
-  <div>
-    <el-card shadow="never">
-      <template #header><b>评论与举报管理</b></template>
-      <el-tabs v-model="tab" @tab-change="load(1)">
-        <el-tab-pane label="评论列表" name="comments" />
-        <el-tab-pane label="举报处理" name="reports" />
-      </el-tabs>
+  <AdminRegister
+    title="舆情与评论"
+    note="先决举报，再巡评论。隐藏评论会同步前台，恢复后重新可见；处理举报时可选择同时屏蔽被举报评论。"
+  >
+    <template #stats>
+      <div class="reg__stat"><b class="is-pending">{{ pendingReports }}</b><span>待处理举报</span></div>
+      <div class="reg__stat"><b>{{ total }}</b><span>{{ tab === 'comments' ? '本页评论' : '本页举报' }}</span></div>
+    </template>
 
-      <!-- 评论列表 -->
-      <el-table v-if="tab === 'comments'" :data="items" v-loading="loading" empty-text="暂无数据">
-        <el-table-column label="ID" width="70" prop="id" />
-        <el-table-column label="用户" width="110" prop="userNickname" />
-        <el-table-column label="对象" width="120">
-          <template #default="{ row }">
-            <el-tag size="small" effect="plain">{{ targetText(row.targetType) }}</el-tag>
-            <span class="tid">#{{ row.targetId }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="评论内容" min-width="220" prop="content" show-overflow-tooltip />
-        <el-table-column label="点赞数" width="80" prop="likeCount" />
-        <el-table-column label="状态" width="90">
-          <template #default="{ row }">
-            <el-tag size="small" :type="row.status === 1 ? 'success' : 'danger'">{{ row.status === 1 ? '正常' : '隐藏' }}</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" width="140" fixed="right">
-          <template #default="{ row }">
-            <el-button v-if="row.status === 1" size="small" type="danger" @click="setStatus(row, 0)">隐藏</el-button>
-            <el-button v-else size="small" type="success" @click="setStatus(row, 1)">恢复</el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-
-      <!-- 举报列表 -->
-      <el-table v-else :data="items" v-loading="loading" empty-text="暂无举报">
-        <el-table-column label="ID" width="70" prop="id" />
-        <el-table-column label="举报人" width="110">
-          <template #default="{ row }">{{ row.reporter_name || row.user_id || '—' }}</template>
-        </el-table-column>
-        <el-table-column label="对象" min-width="200">
-          <template #default="{ row }">{{ targetText(row.target_type) }} #{{ row.target_id }}</template>
-        </el-table-column>
-        <el-table-column label="举报原因" min-width="180" prop="reason" show-overflow-tooltip />
-        <el-table-column label="状态" width="90">
-          <template #default="{ row }">
-            <el-tag size="small" :type="row.status === 0 ? 'warning' : row.status === 1 ? 'success' : 'info'">
-              {{ row.status === 0 ? '待处理' : row.status === 1 ? '已处理' : '已驳回' }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" width="170" fixed="right">
-          <template #default="{ row }">
-            <template v-if="row.status === 0">
-              <el-button size="small" type="danger" @click="handleReport(row)">处理</el-button>
-              <el-button size="small" type="info" @click="rejectReport(row)">驳回</el-button>
-            </template>
-          </template>
-        </el-table-column>
-      </el-table>
-
-      <div class="pager">
-        <el-pagination
-          v-model:current-page="query.page"
-          :page-size="query.size"
-          :total="total"
-          layout="prev, pager, next, total"
-          @current-change="load()"
+    <AdminTabs v-model="tab" :tabs="tabs" @change="load(1)">
+      <template #tools>
+        <el-input
+          v-if="tab === 'comments'"
+          v-model="query.keyword"
+          class="reg__search"
+          placeholder="检索评论内容"
+          clearable
+          @keyup.enter="load(1)"
+          @clear="load(1)"
         />
-      </div>
-    </el-card>
-  </div>
+        <el-button v-if="tab === 'comments'" link type="primary" @click="load(1)">检索</el-button>
+      </template>
+    </AdminTabs>
+
+    <!-- 评论台账 -->
+    <el-table v-if="tab === 'comments'" :data="items" v-loading="loading" class="reg__table" row-key="id">
+      <template #empty>
+        <AdminEmpty title="此卷尚无评论" text="读者在馆藏、人物与活动下留言后，会按时间倒序入簿。" />
+      </template>
+      <el-table-column label="编号" width="64">
+        <template #default="{ row }"><span class="reg__id">#{{ row.id }}</span></template>
+      </el-table-column>
+      <el-table-column label="评论" min-width="360">
+        <template #default="{ row }">
+          <p class="quote">{{ row.content }}</p>
+          <div class="reg__meta">
+            <span>{{ row.userNickname || '匿名读者' }}</span>
+            <span>评{{ targetText(row.targetType) }} #{{ row.targetId }}</span>
+            <span>{{ formatDate(row.createTime) }}</span>
+          </div>
+        </template>
+      </el-table-column>
+      <el-table-column label="点赞" width="72" align="right">
+        <template #default="{ row }"><span class="reg__num">{{ row.likeCount || 0 }}</span></template>
+      </el-table-column>
+      <el-table-column label="状态" width="96">
+        <template #default="{ row }">
+          <AdminMark :tone="row.status === 1 ? 'ok' : 'off'" :label="row.status === 1 ? '显示中' : '已隐藏'" />
+        </template>
+      </el-table-column>
+      <el-table-column label="办理" width="120" :fixed="narrow ? false : 'right'">
+        <template #default="{ row }">
+          <div class="reg__acts">
+            <el-button v-if="row.status === 1" link class="is-danger" @click="setStatus(row, 0)">隐藏</el-button>
+            <el-button v-else link class="is-ok" @click="setStatus(row, 1)">恢复</el-button>
+          </div>
+        </template>
+      </el-table-column>
+    </el-table>
+
+    <!-- 举报台账 -->
+    <el-table v-else :data="items" v-loading="loading" class="reg__table" row-key="id">
+      <template #empty>
+        <AdminEmpty title="此卷尚无举报" text="读者举报评论后会进入此处；待处理举报可在此决定处理或驳回。" />
+      </template>
+      <el-table-column label="编号" width="64">
+        <template #default="{ row }"><span class="reg__id">#{{ row.id }}</span></template>
+      </el-table-column>
+      <el-table-column label="举报" min-width="360">
+        <template #default="{ row }">
+          <p class="quote">{{ row.reason || '未填写原因' }}</p>
+          <div class="reg__meta">
+            <span>举报人 {{ row.reporter_name || row.user_id || '—' }}</span>
+            <span>被举报 {{ targetText(row.target_type) }} #{{ row.target_id }}</span>
+            <span v-if="row.create_time">{{ formatDate(row.create_time) }}</span>
+          </div>
+        </template>
+      </el-table-column>
+      <el-table-column label="状态" width="110">
+        <template #default="{ row }">
+          <AdminMark :tone="reportTone(row.status)" :label="reportText(row.status)" />
+        </template>
+      </el-table-column>
+      <el-table-column label="办理" width="150" :fixed="narrow ? false : 'right'">
+        <template #default="{ row }">
+          <div class="reg__acts">
+            <template v-if="row.status === 0">
+            <el-button link class="is-ok" @click="openReport(row)">处理</el-button>
+              <el-button link @click="rejectReport(row)">驳回</el-button>
+            </template>
+            <span v-else class="reg__sub">{{ row.remark || '已办结' }}</span>
+          </div>
+        </template>
+      </el-table-column>
+    </el-table>
+
+    <AdminPager :page="query.page" :size="query.size" :total="total" @change="load" />
+
+    <!-- 处理举报：决定是否同时屏蔽被举报评论 -->
+    <el-dialog v-model="reportVisible" title="处理举报" width="480px" :close-on-click-modal="false">
+      <p class="reg__sub" style="line-height: 1.8;">举报内容：{{ reportForm.reason }}</p>
+      <el-checkbox v-model="reportForm.blockComment" style="margin-top: 14px;">同时屏蔽被举报的评论</el-checkbox>
+      <el-input
+        v-model="reportForm.remark"
+        type="textarea"
+        :rows="3"
+        maxlength="200"
+        placeholder="处理备注（可选，写入审计日志）"
+        style="margin-top: 14px;"
+      />
+      <template #footer>
+        <el-button @click="reportVisible = false">取消</el-button>
+        <el-button type="primary" :loading="reportSaving" @click="confirmReport">确认处理</el-button>
+      </template>
+    </el-dialog>
+  </AdminRegister>
 </template>
 
 <script setup>
-import { ref, reactive, watch } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ref, reactive, computed, onMounted } from 'vue'
+import { ElMessage } from 'element-plus'
 import { getCommentList, setCommentStatus, getReportList, handleReport as apiHandleReport, rejectReport as apiRejectReport } from '@/api/admin'
+import { formatDate } from '@/utils/format'
+import { useNarrow } from '@/utils/useNarrow'
+
+const narrow = useNarrow()
 
 const tab = ref('comments')
 const items = ref([])
 const total = ref(0)
 const loading = ref(false)
-const query = reactive({ page: 1, size: 10 })
+const query = reactive({ page: 1, size: 10, keyword: '' })
+const pendingReports = ref(0)
+const reportVisible = ref(false)
+const reportSaving = ref(false)
+const reportTarget = ref(null)
+const reportForm = reactive({ blockComment: false, remark: '', reason: '' })
+
+const tabs = computed(() => [
+  { label: '评论列表', value: 'comments' },
+  { label: '待处理举报', value: 'reports', count: pendingReports.value }
+])
 
 function targetText(t) {
   return { 1: '非遗项目', 2: '传承人', 3: '资讯', 4: '活动' }[t] || '对象'
+}
+function reportText(s) {
+  return { 0: '待处理', 1: '已处理', 2: '已驳回' }[s] || '未知'
+}
+function reportTone(s) {
+  return { 0: 'pending', 1: 'ok', 2: 'off' }[s] || 'neutral'
 }
 
 async function load(page) {
   if (page) query.page = page
   loading.value = true
   try {
-    const params = { page: query.page, size: query.size }
-    const api = tab.value === 'comments' ? getCommentList : getReportList
-    const res = await api(params)
-    const d = res.data || {}
+    const d = tab.value === 'comments'
+      ? await loadComments()
+      : await loadReports()
     items.value = d.records || []
     total.value = d.total || 0
   } catch (e) {
@@ -104,50 +168,73 @@ async function load(page) {
   }
 }
 
+async function loadComments() {
+  const params = { pageNum: query.page, pageSize: query.size }
+  if (query.keyword) params.keyword = query.keyword
+  const res = await getCommentList(params)
+  return res.data || {}
+}
+
+async function loadReports() {
+  const res = await getReportList({ pageNum: query.page, pageSize: query.size })
+  return res.data || {}
+}
+
+async function loadPendingReports() {
+  try {
+    const res = await getReportList({ status: 0, pageNum: 1, pageSize: 1 })
+    pendingReports.value = (res.data && res.data.total) || 0
+  } catch (e) {
+    pendingReports.value = 0
+  }
+}
+
+function refresh() {
+  load()
+  loadPendingReports()
+}
+
 async function setStatus(row, status) {
   try {
     await setCommentStatus(row.id, { status })
-    ElMessage.success('操作成功')
-    load()
+    ElMessage.success(status === 0 ? '已隐藏该评论' : '已恢复显示')
+    refresh()
   } catch (e) {
     ElMessage.error(e.message)
   }
 }
 
-async function handleReport(row) {
+function openReport(row) {
+  reportTarget.value = row
+  reportForm.blockComment = false
+  reportForm.remark = ''
+  reportForm.reason = row.reason || '未填写原因'
+  reportVisible.value = true
+}
+
+async function confirmReport() {
+  reportSaving.value = true
   try {
-    await ElMessageBox.confirm('确认处理该举报？', '处理举报', { type: 'warning' })
-    await apiHandleReport(row.id, {})
-    ElMessage.success('已处理')
-    load()
+    await apiHandleReport(reportTarget.value.id, { blockComment: reportForm.blockComment, remark: reportForm.remark || null })
+    ElMessage.success(reportForm.blockComment ? '已处理，并屏蔽该评论' : '已处理')
+    reportVisible.value = false
+    refresh()
   } catch (e) {
-    if (e === 'cancel' || e === 'close') return
     ElMessage.error(e.message)
+  } finally {
+    reportSaving.value = false
   }
 }
 
 async function rejectReport(row) {
   try {
     await apiRejectReport(row.id, {})
-    ElMessage.success('已驳回')
-    load()
+    ElMessage.success('已驳回举报')
+    refresh()
   } catch (e) {
     ElMessage.error(e.message)
   }
 }
 
-load(1)
+onMounted(refresh)
 </script>
-
-<style scoped>
-.tid {
-  color: #bbb;
-  font-size: 12px;
-  margin-left: 4px;
-}
-.pager {
-  display: flex;
-  justify-content: center;
-  margin-top: 16px;
-}
-</style>

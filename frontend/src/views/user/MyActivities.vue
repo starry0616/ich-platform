@@ -1,66 +1,13 @@
-<template>
-  <div class="page-container">
-    <el-card shadow="never">
-      <template #header><b>我的报名</b></template>
-      <el-table :data="items" v-loading="loading" empty-text="暂无报名记录">
-        <el-table-column label="活动" min-width="200">
-          <template #default="{ row }">
-            <router-link :to="`/activities/${row.activityId}`" class="act-link">{{ row.activityTitle || `活动#${row.activityId}` }}</router-link>
-          </template>
-        </el-table-column>
-        <el-table-column label="报名编号" width="150">
-          <template #default="{ row }">
-            <span v-if="row.signupNo" class="signup-no">{{ row.signupNo }}</span>
-            <span v-else>—</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="报名时间" width="160">
-          <template #default="{ row }">{{ formatDate(row.signupTime) }}</template>
-        </el-table-column>
-        <el-table-column label="签到状态" width="110">
-          <template #default="{ row }">
-            <el-tag v-if="row.status === 2" size="small" type="info">已取消</el-tag>
-            <el-tag v-else size="small" :type="row.checkinStatus === 1 ? 'success' : 'warning'">{{ row.checkinStatus === 1 ? '已签到' : '未签到' }}</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" width="120">
-          <template #default="{ row }">
-            <el-button
-              v-if="row.status !== 2"
-              size="small"
-              type="danger"
-              text
-              :loading="cancellingId === row.id"
-              :disabled="cancellingId === row.id"
-              @click="cancel(row)"
-            >取消报名</el-button>
-            <span v-else class="canceled-text">已取消</span>
-          </template>
-        </el-table-column>
-      </el-table>
-      <div class="pager">
-        <el-pagination
-          v-model:current-page="query.page"
-          :page-size="query.size"
-          :total="total"
-          layout="prev, pager, next, total"
-          @current-change="load()"
-        />
-      </div>
-    </el-card>
-  </div>
-</template>
-
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getMySignups, cancelSignup } from '@/api/activity'
 import { formatDate } from '@/utils/format'
+import UserCenterShell from '@/components/user/UserCenterShell.vue'
 
 const items = ref([])
 const total = ref(0)
 const loading = ref(false)
-// 正在取消的报名记录 id，按行加锁，避免重复提交；请求结束在 finally 清空
 const cancellingId = ref(null)
 const query = reactive({ page: 1, size: 10 })
 
@@ -83,13 +30,13 @@ async function cancel(row) {
   if (cancellingId.value) return
   cancellingId.value = row.id
   try {
-    await ElMessageBox.confirm('确认取消该活动报名？', '取消报名', { type: 'warning' })
+    await ElMessageBox.confirm('确认取消该活动报名？取消后席位将释放给其他馆友。', '取消报名', { type: 'warning' })
     await cancelSignup(row.activityId)
     ElMessage.success('已取消报名')
     load()
   } catch (e) {
     if (e === 'cancel' || e === 'close') return
-    ElMessage.error(e.message || '取消失败')
+    ElMessage.error((e && e.message) || '取消失败')
   } finally {
     cancellingId.value = null
   }
@@ -98,26 +45,95 @@ async function cancel(row) {
 onMounted(() => load(1))
 </script>
 
+<template>
+  <UserCenterShell title="我的报名" subtitle="活动当日凭电子报名编号现场核销签到；行程变动可随时取消。">
+    <div v-loading="loading">
+      <div v-if="items.length" class="tickets">
+        <div v-for="row in items" :key="row.id" class="ticket" :class="{ 'is-cancelled': row.status === 2 }">
+          <div class="ticket__stub">
+            <span>核销编号</span>
+            <strong>{{ row.signupNo || '—' }}</strong>
+          </div>
+          <div class="ticket__body">
+            <router-link :to="`/activities/${row.activityId}`" class="ticket__title">
+              {{ row.activityTitle || `活动 #${row.activityId}` }}
+            </router-link>
+            <div class="ticket__meta">
+              <span>报名时间：{{ formatDate(row.signupTime) }}</span>
+              <span v-if="row.status === 2" class="st is-off">已取消</span>
+              <span v-else class="st" :class="row.checkinStatus === 1 ? 'is-ok' : 'is-wait'">
+                {{ row.checkinStatus === 1 ? '已签到核销' : '待现场核销' }}
+              </span>
+            </div>
+          </div>
+          <div class="ticket__ops">
+            <button
+              v-if="row.status !== 2"
+              type="button"
+              class="cancel-btn"
+              :disabled="cancellingId === row.id"
+              @click="cancel(row)"
+            >{{ cancellingId === row.id ? '取消中…' : '取消报名' }}</button>
+            <span v-else class="cancelled-note">已失效</span>
+          </div>
+        </div>
+      </div>
+
+      <div v-else-if="!loading" class="uc-empty">
+        <p>暂无活动报名记录。</p>
+        <router-link to="/activities" class="btn btn--ghost btn--sm">浏览近期传承活动</router-link>
+      </div>
+
+      <div class="uc-pager" v-if="total > query.size">
+        <el-pagination
+          v-model:current-page="query.page"
+          :page-size="query.size"
+          :total="total"
+          layout="prev, pager, next, total"
+          background
+          @current-change="load()"
+        />
+      </div>
+    </div>
+  </UserCenterShell>
+</template>
+
 <style scoped>
-.act-link {
-  color: #5a4632;
-  font-weight: 600;
+.tickets { display: flex; flex-direction: column; gap: 14px; }
+.ticket {
+  display: grid;
+  grid-template-columns: 186px minmax(0, 1fr) auto;
+  gap: 18px;
+  align-items: center;
+  padding: 16px 18px;
+  background: rgba(245, 237, 221, .42);
+  border: 1px solid var(--line);
 }
-.act-link:hover {
-  color: #8b4513;
-}
-.pager {
+.ticket.is-cancelled { opacity: .62; }
+.ticket__stub {
+  padding-right: 16px;
+  border-right: 1px dashed var(--line-gold);
   display: flex;
-  justify-content: center;
-  margin-top: 16px;
+  flex-direction: column;
+  gap: 4px;
 }
-.canceled-text {
-  color: #bbb;
-  font-size: 13px;
-}
-.signup-no {
-  font-family: monospace;
-  font-size: 13px;
-  color: #5a4632;
+.ticket__stub span { font-size: 11px; color: var(--ink-400); letter-spacing: .12em; }
+.ticket__stub strong { font-family: var(--font-mono); font-size: 15px; color: var(--cinnabar-deep); letter-spacing: .04em; word-break: break-all; }
+.ticket__title { font-family: var(--font-serif); font-size: var(--fs-md); color: var(--ink-900); transition: color .2s; }
+.ticket__title:hover { color: var(--cinnabar); }
+.ticket__meta { margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: var(--fs-xs); color: var(--ink-400); }
+.st { padding: 1px 8px; font-size: 11px; border: 1px solid var(--line); }
+.st.is-wait { color: var(--gold-deep); border-color: var(--line-gold); background: rgba(168, 133, 63, .08); }
+.st.is-ok { color: var(--pine); border-color: rgba(30, 58, 51, .35); background: rgba(30, 58, 51, .06); }
+.st.is-off { color: var(--ink-400); }
+.cancel-btn { border: 1px solid var(--line); background: var(--paper-50); padding: 6px 12px; font-size: var(--fs-xs); color: var(--ink-600); cursor: pointer; }
+.cancel-btn:hover { border-color: var(--cinnabar); color: var(--cinnabar); }
+.cancelled-note { font-size: var(--fs-xs); color: var(--ink-300); }
+.uc-empty { padding: 48px 0; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px; color: var(--ink-400); font-size: var(--fs-sm); }
+.uc-pager { display: flex; justify-content: flex-end; margin-top: 22px; }
+
+@media (max-width: 720px) {
+  .ticket { grid-template-columns: 1fr; gap: 12px; }
+  .ticket__stub { padding-right: 0; padding-bottom: 10px; border-right: 0; border-bottom: 1px dashed var(--line-gold); }
 }
 </style>

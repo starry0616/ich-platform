@@ -1,135 +1,72 @@
-<template>
-  <div class="auth-page">
-    <div class="auth-card">
-      <div class="auth-head">
-        <img src="/favicon.svg" alt="" class="logo" />
-        <h2>登录非遗文化传承与互动平台</h2>
-      </div>
-      <el-form ref="formRef" :model="form" :rules="rules" label-position="top" @submit.prevent>
-        <el-form-item label="用户名" prop="username">
-          <el-input v-model="form.username" placeholder="请输入用户名" :prefix-icon="User" @keyup.enter="submit" />
-        </el-form-item>
-        <el-form-item label="密码" prop="password">
-          <el-input v-model="form.password" type="password" show-password placeholder="请输入密码" :prefix-icon="Lock" @keyup.enter="submit" />
-        </el-form-item>
-        <el-button type="primary" class="submit" :loading="loading" @click="submit">登录</el-button>
-      </el-form>
-      <div class="switch">
-        还没有账号？
-        <router-link to="/register" class="link">立即注册</router-link>
-      </div>
-      <router-link to="/" class="back">← 返回首页</router-link>
-    </div>
-  </div>
-</template>
-
 <script setup>
-import { ref, reactive } from 'vue'
+import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { User, Lock } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
+import AuthShell from '@/components/auth/AuthShell.vue'
 
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
 
-const formRef = ref(null)
 const loading = ref(false)
+const error = ref('')
 const form = reactive({ username: '', password: '' })
-const rules = {
-  username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
-  password: [{ required: true, message: '请输入密码', trigger: 'blur' }]
-}
 
 async function submit() {
-  await formRef.value.validate(async (valid) => {
-    if (!valid) return
-    loading.value = true
-    try {
-      await userStore.login({ username: form.username, password: form.password })
-      ElMessage.success('登录成功')
-      const redirect = route.query.redirect || '/'
-      router.push(redirect)
-    } catch (e) {
-      ElMessage.error(e.message || '登录失败')
-    } finally {
-      loading.value = false
-    }
-  })
+  error.value = ''
+  if (!form.username.trim()) { error.value = '请输入用户名'; return }
+  if (!form.password) { error.value = '请输入密码'; return }
+  loading.value = true
+  try {
+    await userStore.login({ username: form.username.trim(), password: form.password })
+    ElMessage.success('登录成功')
+    router.push(route.query.redirect || '/')
+  } catch (e) {
+    error.value = e.message || '登录失败，请稍后重试'
+  } finally {
+    loading.value = false
+  }
 }
 </script>
 
-<style scoped>
-.auth-page {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background:
-    radial-gradient(ellipse at 20% 15%, rgba(245, 222, 179, 0.22), transparent 45%),
-    radial-gradient(ellipse at 85% 80%, rgba(201, 162, 39, 0.18), transparent 40%),
-    linear-gradient(140deg, #4a2c12 0%, #6d3b14 45%, #a05a2c 100%);
-}
-.auth-page::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
-  background-size: 26px 26px;
-  pointer-events: none;
-}
-.auth-page {
-  position: relative;
-  overflow: hidden;
-}
-.auth-card {
-  width: 420px;
-  background: #fff;
-  border-radius: 14px;
-  padding: 36px 40px;
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
-  animation: auth-card-in 0.6s ease both;
-}
-@keyframes auth-card-in {
-  from { opacity: 0; transform: translateY(26px) scale(0.96); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-.auth-head {
-  text-align: center;
-  margin-bottom: 24px;
-}
-.logo {
-  width: 44px;
-  height: 44px;
-  border-radius: 10px;
-  margin-bottom: 10px;
-}
-.auth-head h2 {
-  font-size: 20px;
-  color: #5a4632;
-}
-.submit {
-  width: 100%;
-  margin-top: 6px;
-  background: #8b4513;
-  border-color: #8b4513;
-}
-.switch {
-  text-align: center;
-  margin-top: 16px;
-  color: #999;
-  font-size: 14px;
-}
-.link {
-  color: #8b4513;
-  font-weight: 600;
-}
-.back {
-  display: block;
-  text-align: center;
-  margin-top: 12px;
-  color: #aaa;
-  font-size: 13px;
-}
-</style>
+<template>
+  <AuthShell brush="守艺" quote="一针一线，皆是光阴。">
+    <h1 class="auth-title">登录</h1>
+    <p class="auth-sub">继续你的非遗之旅</p>
+
+    <div v-if="error" class="auth-error" role="alert">{{ error }}</div>
+
+    <form class="auth-form" novalidate @submit.prevent="submit">
+      <div class="auth-field">
+        <label class="auth-label" for="login-username">用户名</label>
+        <input
+          id="login-username"
+          v-model.trim="form.username"
+          class="auth-input"
+          type="text"
+          autocomplete="username"
+          placeholder="请输入用户名"
+        />
+      </div>
+      <div class="auth-field">
+        <label class="auth-label" for="login-password">密码</label>
+        <input
+          id="login-password"
+          v-model="form.password"
+          class="auth-input"
+          type="password"
+          autocomplete="current-password"
+          placeholder="请输入密码"
+        />
+      </div>
+
+      <button class="btn auth-submit" type="submit" :disabled="loading">
+        {{ loading ? '登录中…' : '登录' }}
+      </button>
+    </form>
+
+    <p class="auth-switch">还没有账号？<router-link to="/register">立即注册</router-link></p>
+    <p class="auth-note">登录后可收藏项目、报名活动、发布资讯，并保存与 AI 的对话记录。</p>
+  </AuthShell>
+</template>

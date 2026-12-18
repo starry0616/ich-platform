@@ -1,0 +1,143 @@
+/* ============================================================
+   非遗数字博物馆 · 设计令牌
+   方向：现代新中式 / 宣纸长卷
+   ============================================================ */
+
+:root {
+  /* ---- 墨色阶（带一点松烟的绿调，不用纯黑） ---- */
+  --ink-900: #12171a;
+  --ink-800: #1a2220;
+  --ink-700: #2b3531;
+  --ink-500: #4b5651;
+  --ink-400: #6d7671;
+  --ink-300: #9aa29c;
+  --ink-200: #c6cbc4;
+  --ink-100: #e7e9e2;
+
+  /* ---- 宣纸 ---- */
+  --paper-50:  #fcf8f0;
+  --paper-100: #f5eddd;
+  --paper-200: #ecdfc7;
+  --paper-300: #dccbab;
+  --paper-400: #c5ab80;
+
+  /* ---- 朱砂 ---- */
+  --cinnabar:        #a52b26;
+  --cinnabar-bright: #c0392f;
+  --cinnabar-deep:   #7a1a18;
+  --cinnabar-wash:   #f2e2dc;
+
+  /* ---- 古金 ---- */
+  --gold:       #a8853f;
+  --gold-light: #cdb27a;
+  --gold-deep:  #7d622f;
+
+  /* ---- 墨绿 ---- */
+  --pine:       #1e3a33;
+  --pine-deep:  #13241f;
+  --pine-light: #3d5a4f;
+
+  /* ---- 字体 ---- */
+  --font-brush: 'Ma Shan Zheng', 'Kaiti SC', 'KaiTi', 'STKaiti', serif;
+  --font-serif: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'SimSun', Georgia, serif;
+  --font-sans:  -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Hiragino Sans GB', 'Helvetica Neue', Arial, sans-serif;
+  --font-mono:  'SFMono-Regular', 'Cascadia Mono', Consolas, monospace;
+
+  /* ---- 字号（1.25 模数，正文 15px） ---- */
+  --fs-2xs: 11px;
+  --fs-xs:  12.5px;
+  --fs-sm:  13.5px;
+  --fs-base:15px;
+  --fs-md:  17px;
+  --fs-lg:  20px;
+  --fs-xl:  25px;
+  --fs-2xl: 32px;
+  --fs-3xl: 42px;
+  --fs-4xl: 56px;
+  --fs-hero: clamp(40px, 6.4vw, 92px);
+
+  /* ---- 间距（4px 基准） ---- */
+  --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px; --sp-4: 16px;
+  --sp-5: 20px; --sp-6: 24px; --sp-8: 32px; --sp-10: 40px;
+  --sp-12: 48px; --sp-16: 64px; --sp-20: 80px; --sp-24: 96px;
+
+  /* ---- 布局 ---- */
+  --container: 1240px;
+  --gutter: clamp(20px, 5vw, 72px);
+  --header-h: 76px;
+
+  /* ---- 线 ---- */
+  --line:        rgba(27, 35, 32, 0.13);
+  --line-soft:   rgba(27, 35, 32, 0.07);
+  --line-gold:   rgba(168, 133, 63, 0.38);
+  --line-gold-strong: rgba(168, 133, 63, 0.62);
+  --line-paper:  rgba(245, 237, 221, 0.22);
+
+  /* ---- 圆角：纸本为主，几乎不用圆角 ---- */
+  --r-1: 2px;
+  --r-2: 4px;
+  --r-pill: 999px;
+
+  /* ---- 动效 ---- */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-1: 0.35s;
+  --dur-2: 0.7s;
+  --dur-3: 1.2s;
+}
+
+/* ============================================================
+   兼容别名：老页面仍在使用 --ich-* 变量，统一映射到新令牌
+   ============================================================ */
+:root {
+  --ich-red:        var(--cinnabar);
+  --ich-red-dark:   var(--cinnabar-deep);
+  --ich-red-light:  #c25b52;
+  --ich-red-pale:   var(--cinnabar-wash);
+  --ich-gold:       var(--gold);
+  --ich-gold-light: var(--gold-light);
+  --ich-gold-pale:  #f6efdf;
+  --ich-ink:        var(--ink-800);
+  --ich-sub:        var(--ink-500);
+  --ich-muted:      var(--ink-400);
+  --ich-line:       var(--line);
+  --ich-line-soft:  var(--line-soft);
+  --ich-bg:         var(--paper-100);
+  --ich-paper:      var(--paper-50);
+  --ich-white:      #ffffff;
+  --ich-success:    #4f7357;
+  --ich-warning:    #b06f1c;
+  --ich-info:       #3f6172;
+  --ich-font-display: var(--font-serif);
+  --ich-font-body:    var(--font-sans);
+  --ich-font-mono:    var(--font-mono);
+  --ich-fs-xs:   var(--fs-2xs);
+  --ich-fs-sm:   var(--fs-xs);
+  --ich-fs-body: var(--fs-base);
+  --ich-fs-md:   var(--fs-md);
+  --ich-fs-lg:   var(--fs-lg);
+  --ich-fs-xl:   var(--fs-xl);
+  --ich-fs-2xl:  var(--fs-2xl);
+  --ich-fs-3xl:  var(--fs-3xl);
+  --ich-space-1: var(--sp-1);
+  --ich-space-2: var(--sp-2);
+  --ich-space-3: var(--sp-3);
+  --ich-space-4: var(--sp-4);
+  --ich-space-5: var(--sp-5);
+  --ich-space-6: var(--sp-6);
+  --ich-space-8: var(--sp-8);
+  --ich-space-10: var(--sp-10);
+  --ich-space-12: var(--sp-12);
+  --ich-space-16: var(--sp-16);
+  --ich-radius-xs: var(--r-1);
+  --ich-radius-sm: var(--r-2);
+  --ich-radius-md: 8px;
+  --ich-radius-lg: 12px;
+  --ich-radius-xl: 18px;
+  --ich-shadow-xs: 0 1px 2px rgba(18,23,26,.05);
+  --ich-shadow-sm: 0 2px 10px rgba(18,23,26,.06);
+  --ich-shadow-md: 0 8px 26px rgba(18,23,26,.08);
+  --ich-shadow-lg: 0 18px 48px rgba(18,23,26,.12);
+  --ich-container: var(--container);
+  --ich-container-narrow: 860px;
+}

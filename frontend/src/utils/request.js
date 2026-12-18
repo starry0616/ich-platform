@@ -57,7 +57,7 @@ service.interceptors.response.use(
       if (refreshToken && !refreshing) {
         refreshing = true
         return axios
-          .post('/api/auth/refresh', null, { params: { refreshToken } })
+          .post('/api/auth/refresh', null, { headers: { 'X-Refresh-Token': refreshToken } })
           .then((r) => {
             const d = r.data
             if (d && d.code === 200 && d.data) {

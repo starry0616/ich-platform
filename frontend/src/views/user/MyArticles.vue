@@ -1,84 +1,3 @@
-<template>
-  <div class="page-container">
-    <el-card shadow="never">
-      <template #header>
-        <div class="head">
-          <b>我的发布</b>
-          <el-button type="primary" @click="openPublish">发布资讯</el-button>
-        </div>
-      </template>
-      <el-table :data="items" v-loading="loading" empty-text="暂无发布记录">
-        <el-table-column label="标题" min-width="240">
-          <template #default="{ row }">
-            <router-link :to="`/articles/${row.id}`" class="title-link">{{ row.title }}</router-link>
-          </template>
-        </el-table-column>
-        <el-table-column label="栏目" width="120">
-          <template #default="{ row }">{{ row.categoryName || '—' }}</template>
-        </el-table-column>
-        <el-table-column label="状态" width="100">
-          <template #default="{ row }">
-            <el-tag size="small" :type="statusTag(row.auditStatus)">{{ statusText(row.auditStatus) }}</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="浏览量" width="90" prop="viewCount" />
-        <el-table-column label="发布时间" width="160">
-          <template #default="{ row }">{{ formatDate(row.publishTime) }}</template>
-        </el-table-column>
-      </el-table>
-      <div class="pager">
-        <el-pagination
-          v-model:current-page="query.page"
-          :page-size="query.size"
-          :total="total"
-          layout="prev, pager, next, total"
-          @current-change="load()"
-        />
-      </div>
-    </el-card>
-
-    <!-- 发布资讯对话框 -->
-    <el-dialog v-model="dialogVisible" title="发布资讯" width="640px" :close-on-click-modal="false">
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="90px">
-        <el-form-item label="标题" prop="title">
-          <el-input v-model="form.title" maxlength="100" show-word-limit />
-        </el-form-item>
-        <el-form-item label="栏目" prop="categoryId">
-          <el-select v-model="form.categoryId" placeholder="选择栏目" style="width: 100%">
-            <el-option v-for="c in categories" :key="c.id" :label="c.name" :value="c.id" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="封面图">
-          <div class="upload-row">
-            <el-upload :show-file-list="false" :http-request="doUploadCover" accept="image/*">
-              <el-button type="primary" plain>上传封面</el-button>
-            </el-upload>
-            <el-input v-model="form.coverUrl" placeholder="或粘贴图片 URL" class="url-input" />
-          </div>
-        </el-form-item>
-        <el-form-item label="摘要" prop="summary">
-          <el-input v-model="form.summary" type="textarea" :rows="2" maxlength="200" show-word-limit />
-        </el-form-item>
-        <el-form-item label="正文" prop="content">
-          <el-input v-model="form.content" type="textarea" :rows="8" maxlength="10000" show-word-limit />
-        </el-form-item>
-        <el-form-item label="关联项目">
-          <el-select v-model="form.projectId" placeholder="选填：关联的非遗项目" clearable filterable style="width: 100%">
-            <el-option v-for="p in projects" :key="p.id" :label="p.projectName" :value="p.id" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="来源">
-          <el-input v-model="form.source" maxlength="50" placeholder="选填：如「市非遗保护中心」" />
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="submitting" @click="submit">提交（等待审核）</el-button>
-      </template>
-    </el-dialog>
-  </div>
-</template>
-
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
@@ -86,6 +5,7 @@ import { getMyArticles, getArticleCategories, createArticle } from '@/api/articl
 import { getProjectList } from '@/api/project'
 import { uploadMedia } from '@/api/media'
 import { formatDate } from '@/utils/format'
+import UserCenterShell from '@/components/user/UserCenterShell.vue'
 
 const items = ref([])
 const total = ref(0)
@@ -105,12 +25,8 @@ const rules = {
   content: [{ required: true, message: '请输入正文内容', trigger: 'blur' }]
 }
 
-function statusText(s) {
-  return { 0: '待审核', 1: '已发布', 2: '已下架', 3: '已驳回' }[s] || '未知'
-}
-function statusTag(s) {
-  return { 0: 'warning', 1: 'success', 2: 'info', 3: 'danger' }[s] || 'info'
-}
+function statusText(s) { return { 0: '待审核', 1: '已发布', 2: '已下架', 3: '已驳回' }[s] || '未知' }
+function statusClass(s) { return { 0: 'is-wait', 1: 'is-ok', 2: 'is-off', 3: 'is-rej' }[s] || '' }
 
 async function load(page) {
   if (page) query.page = page
@@ -139,7 +55,7 @@ async function doUploadCover(opt) {
     form.coverUrl = typeof url === 'string' ? url : (url.url || url)
     ElMessage.success('封面已上传')
   } catch (e) {
-    ElMessage.error(e.message)
+    ElMessage.error((e && e.message) || '上传失败')
   }
 }
 
@@ -149,11 +65,11 @@ async function submit() {
     submitting.value = true
     try {
       await createArticle({ ...form })
-      ElMessage.success('发布成功，等待管理员审核')
+      ElMessage.success('投稿已提交，等待管理员审核')
       dialogVisible.value = false
       load(1)
     } catch (e) {
-      ElMessage.error(e.message || '发布失败')
+      ElMessage.error((e && e.message) || '发布失败')
     } finally {
       submitting.value = false
     }
@@ -163,40 +79,107 @@ async function submit() {
 onMounted(async () => {
   load(1)
   try {
-    const [c, p] = await Promise.all([
-      getArticleCategories(),
-      getProjectList({ page: 1, size: 100 })
-    ])
+    const [c, p] = await Promise.all([getArticleCategories(), getProjectList({ page: 1, size: 100 })])
     categories.value = c.data || []
     projects.value = (p.data && (p.data.records || p.data)) || []
   } catch (e) {}
 })
 </script>
 
+<template>
+  <UserCenterShell title="我的发布" subtitle="面向馆刊投稿非遗动态、田野记录与技艺故事，经审核后公开发布。">
+    <template #actions>
+      <button type="button" class="btn btn--sm" @click="openPublish">投稿发布</button>
+    </template>
+
+    <div v-loading="loading">
+      <div v-if="items.length" class="manuscripts">
+        <div v-for="row in items" :key="row.id" class="ms-row">
+          <div class="ms-row__main">
+            <router-link :to="`/articles/${row.id}`" class="ms-row__title">{{ row.title }}</router-link>
+            <div class="ms-row__meta">
+              <span>{{ row.categoryName || '未分类' }}</span>
+              <span>{{ row.viewCount || 0 }} 次阅读</span>
+              <span>{{ formatDate(row.publishTime) || '待刊发' }}</span>
+            </div>
+          </div>
+          <span class="ms-status" :class="statusClass(row.auditStatus)">{{ statusText(row.auditStatus) }}</span>
+        </div>
+      </div>
+
+      <div v-else-if="!loading" class="uc-empty">
+        <p>您还没有向馆刊提交过稿件。</p>
+        <button type="button" class="btn btn--ghost btn--sm" @click="openPublish">撰写第一篇稿件</button>
+      </div>
+
+      <div class="uc-pager" v-if="total > query.size">
+        <el-pagination
+          v-model:current-page="query.page"
+          :page-size="query.size"
+          :total="total"
+          layout="prev, pager, next, total"
+          background
+          @current-change="load()"
+        />
+      </div>
+    </div>
+
+    <el-dialog v-model="dialogVisible" title="投稿至文化资讯馆刊" width="660px" destroy-on-close>
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="88px">
+        <el-form-item label="标题" prop="title">
+          <el-input v-model="form.title" maxlength="100" show-word-limit placeholder="请输入稿件标题" />
+        </el-form-item>
+        <el-form-item label="栏目" prop="categoryId">
+          <el-select v-model="form.categoryId" placeholder="选择栏目" style="width: 100%">
+            <el-option v-for="c in categories" :key="c.id" :label="c.name" :value="c.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="封面图">
+          <div class="upload-row">
+            <el-upload :show-file-list="false" :http-request="doUploadCover" accept="image/*">
+              <el-button type="primary" plain>上传封面</el-button>
+            </el-upload>
+            <el-input v-model="form.coverUrl" placeholder="或粘贴图片 URL" class="url-input" />
+          </div>
+        </el-form-item>
+        <el-form-item label="摘要" prop="summary">
+          <el-input v-model="form.summary" type="textarea" :rows="2" maxlength="200" show-word-limit />
+        </el-form-item>
+        <el-form-item label="正文" prop="content">
+          <el-input v-model="form.content" type="textarea" :rows="7" maxlength="10000" show-word-limit />
+        </el-form-item>
+        <el-form-item label="关联项目">
+          <el-select v-model="form.projectId" placeholder="选填：关联的非遗项目" clearable filterable style="width: 100%">
+            <el-option v-for="p in projects" :key="p.id" :label="p.projectName" :value="p.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="来源">
+          <el-input v-model="form.source" maxlength="50" placeholder="选填：如「玉溪市文化馆」" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="dialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="submitting" @click="submit">提交审核</el-button>
+      </template>
+    </el-dialog>
+  </UserCenterShell>
+</template>
+
 <style scoped>
-.head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+.ms-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 16px 0; border-bottom: 1px solid var(--line-soft);
 }
-.title-link {
-  color: #5a4632;
-  font-weight: 600;
-}
-.title-link:hover {
-  color: #8b4513;
-}
-.pager {
-  display: flex;
-  justify-content: center;
-  margin-top: 16px;
-}
-.upload-row {
-  display: flex;
-  gap: 10px;
-  width: 100%;
-}
-.url-input {
-  flex: 1;
-}
+.ms-row__main { min-width: 0; }
+.ms-row__title { font-family: var(--font-serif); font-size: var(--fs-md); color: var(--ink-900); transition: color .2s; }
+.ms-row__title:hover { color: var(--cinnabar); }
+.ms-row__meta { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: var(--fs-xs); color: var(--ink-400); }
+.ms-status { flex-shrink: 0; padding: 2px 9px; font-size: 11px; border: 1px solid var(--line); color: var(--ink-500); }
+.ms-status.is-wait { color: var(--gold-deep); border-color: var(--line-gold); background: rgba(168, 133, 63, .08); }
+.ms-status.is-ok { color: var(--pine); border-color: rgba(30, 58, 51, .35); background: rgba(30, 58, 51, .06); }
+.ms-status.is-rej { color: var(--cinnabar); border-color: rgba(165, 43, 38, .35); }
+.upload-row { display: flex; gap: 10px; width: 100%; }
+.url-input { flex: 1; }
+.uc-empty { padding: 48px 0; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px; color: var(--ink-400); font-size: var(--fs-sm); }
+.uc-pager { display: flex; justify-content: flex-end; margin-top: 22px; }
 </style>

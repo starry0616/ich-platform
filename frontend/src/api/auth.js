@@ -10,11 +10,13 @@ export function login(data) {
 }
 
 export function refresh(refreshToken) {
-  return request.post('/auth/refresh', null, { params: { refreshToken } })
+  const headers = refreshToken ? { 'X-Refresh-Token': refreshToken } : {}
+  return request.post('/auth/refresh', null, { headers })
 }
 
 export function logout(refreshToken) {
-  return request.post('/auth/logout', null, { params: { refreshToken } })
+  const headers = refreshToken ? { 'X-Refresh-Token': refreshToken } : {}
+  return request.post('/auth/logout', null, { headers })
 }
 
 export function getMe() {

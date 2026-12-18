@@ -124,6 +124,31 @@ export function testAiConnection(data) {
   return request.post('/admin/ai/connection/test', data)
 }
 
+// ---- AI 模型运行时配置（后台模型管理） ----
+export function getAiModelConfig() {
+  return request.get('/admin/ai/config')
+}
+
+export function saveAiModelConfig(data) {
+  return request.put('/admin/ai/config', data)
+}
+
+export function toggleAiModelConfig(data) {
+  return request.post('/admin/ai/config/toggle', data)
+}
+
+export function testAiModelConfig(data) {
+  return request.post('/admin/ai/config/test', data)
+}
+
+export function getAiModelProviders() {
+  return request.get('/admin/ai/config/providers')
+}
+
+export function clearAiModelKey() {
+  return request.delete('/admin/ai/config/key')
+}
+
 // ---- 前台 Banner ----
 export function getBannerList() {
   return request.get('/banner/list')

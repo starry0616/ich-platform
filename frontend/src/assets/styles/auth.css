@@ -1,0 +1,74 @@
+/* ============================================================
+   登录 / 注册共享表单样式（供 AuthShell 插槽内容使用）
+   ============================================================ */
+.auth-title {
+  font-family: var(--font-serif);
+  font-size: clamp(26px, 3vw, 34px);
+  font-weight: 600;
+  letter-spacing: .2em;
+  color: var(--ink-900);
+}
+.auth-sub {
+  margin-top: 10px;
+  font-size: var(--fs-sm);
+  color: var(--ink-400);
+  letter-spacing: .06em;
+}
+.auth-form { margin-top: clamp(28px, 4vh, 44px); }
+.auth-field { margin-bottom: 26px; }
+.auth-label {
+  display: block;
+  font-size: var(--fs-xs);
+  letter-spacing: .2em;
+  color: var(--ink-500);
+  margin-bottom: 8px;
+}
+.auth-input {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  padding: 10px 2px 12px;
+  font-size: var(--fs-md);
+  letter-spacing: .06em;
+  color: var(--ink-900);
+  transition: border-color .35s var(--ease-out);
+  border-radius: 0;
+  appearance: none;
+}
+.auth-input::placeholder { color: var(--ink-300); letter-spacing: .04em; }
+.auth-input:focus { outline: none; border-bottom-color: var(--cinnabar); }
+.auth-input:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px var(--paper-100) inset;
+  -webkit-text-fill-color: var(--ink-900);
+}
+.auth-submit { width: 100%; margin-top: 8px; height: 50px; letter-spacing: .32em; }
+.auth-submit[disabled] { opacity: .6; cursor: not-allowed; }
+.auth-switch {
+  margin-top: 28px;
+  text-align: center;
+  font-size: var(--fs-xs);
+  color: var(--ink-400);
+  letter-spacing: .06em;
+}
+.auth-switch a { color: var(--cinnabar); border-bottom: 1px solid rgba(165, 43, 38, .35); padding-bottom: 1px; }
+.auth-switch a:hover { border-bottom-color: var(--cinnabar); }
+.auth-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 22px;
+  padding: 10px 12px;
+  background: rgba(165, 43, 38, .06);
+  border-left: 2px solid var(--cinnabar);
+  color: var(--cinnabar-deep);
+  font-size: var(--fs-xs);
+  letter-spacing: .04em;
+}
+.auth-note {
+  margin-top: 22px;
+  font-size: var(--fs-2xs);
+  color: var(--ink-300);
+  line-height: 1.8;
+  letter-spacing: .04em;
+}

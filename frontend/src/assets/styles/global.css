@@ -1,135 +1,190 @@
-/* ===== 非遗平台全局样式：主题色 / 卡片体系 / 动效 ===== */
+/* ============================================================
+   全局入口：令牌 → 基础 → 动效 → 旧版通用组件
+   ============================================================ */
+@import './tokens.css';
+@import './base.css';
+@import './motion.css';
+@import './auth.css';
 
-/* ---------- Element Plus 主题色覆盖（非遗暖棕） ---------- */
-:root {
-  --el-color-primary: #8b4513;
-  --el-color-primary-light-3: #ae724a;
-  --el-color-primary-light-5: #c5a289;
-  --el-color-primary-light-7: #dcc7b8;
-  --el-color-primary-light-8: #e8dad0;
-  --el-color-primary-light-9: #f3ece7;
-  --el-color-primary-dark-2: #6f370f;
-  --el-color-success: #5a8f5a;
-  --el-color-warning: #c77418;
-  --el-color-danger: #c0392b;
-  --el-border-radius-base: 10px;
-  --el-border-radius-small: 8px;
-  --ich-brown: #8b4513;
-  --ich-brown-dark: #6f370f;
-  --ich-cream: #faf6f0;
-  --ich-blue: #34556b;
-  --ich-gold: #c9a227;
+/* ---------- 页面容器（旧页面沿用） ---------- */
+.page-container {
+  max-width: calc(var(--container) + var(--gutter) * 2);
+  margin: 0 auto;
+  padding: clamp(32px, 5vw, 64px) var(--gutter);
+}
+.page-container-narrow {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: clamp(32px, 5vw, 64px) var(--gutter);
 }
 
-/* ---------- 全局基础 ---------- */
-html {
-  scroll-behavior: smooth;
-}
-body {
-  margin: 0;
-  background-color: var(--ich-cream);
-  color: #3d332b;
-  font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", "Helvetica Neue", Arial, sans-serif;
-  -webkit-font-smoothing: antialiased;
-}
-#app {
-  min-height: 100vh;
-}
-
-/* 滚动条美化 */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-::-webkit-scrollbar-thumb {
-  background: #d8c6ad;
-  border-radius: 4px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #c4a87f;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-/* ---------- 通用卡片体系 ---------- */
-.ich-card {
-  background: #fff;
-  border-radius: 14px;
-  box-shadow: 0 2px 12px rgba(139, 69, 19, 0.08);
-  transition: transform 0.35s ease, box-shadow 0.35s ease;
-}
-.ich-card:hover {
-  transform: translateY(-6px);
-  box-shadow: 0 12px 28px rgba(139, 69, 19, 0.16);
-}
-.ich-card .cover-wrap {
-  overflow: hidden;
-  border-radius: 14px 14px 0 0;
-}
-.ich-card .cover-wrap img {
-  transition: transform 0.6s ease;
-  display: block;
-}
-.ich-card:hover .cover-wrap img {
-  transform: scale(1.08);
-}
-
-/* ---------- 通用动效 ---------- */
-/* 滚动渐显 */
-.reveal {
-  opacity: 0;
-  transform: translateY(26px);
-  transition: opacity 0.7s ease, transform 0.7s ease;
-}
-.reveal.in {
-  opacity: 1;
-  transform: translateY(0);
-}
-/* 页面进入淡入 */
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.3s ease;
-}
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
-
-/* 区块标题（带装饰线） */
+/* ---------- 旧版区块标题（统一到金线 + 宋体） ---------- */
 .section-head {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 22px;
+  align-items: baseline;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-8);
+  padding-bottom: var(--sp-4);
+  border-bottom: 1px solid var(--line-gold);
 }
-.section-head .bar {
-  width: 6px;
-  height: 26px;
-  border-radius: 3px;
-  background: linear-gradient(180deg, var(--ich-brown), #d4a05f);
-}
+.section-head .bar { display: none; }
 .section-head h2 {
   margin: 0;
-  font-size: 24px;
-  font-weight: 700;
-  color: #4a3a28;
-  letter-spacing: 1px;
+  font-family: var(--font-serif);
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 600;
+  letter-spacing: .08em;
+  color: var(--ink-900);
 }
+.section-head .head-sub { font-size: var(--fs-sm); color: var(--ink-400); }
 .section-head .more {
   margin-left: auto;
-  font-size: 14px;
-  color: var(--ich-brown);
-  text-decoration: none;
-  transition: transform 0.2s ease;
+  font-size: var(--fs-xs);
+  color: var(--ink-400);
+  letter-spacing: .06em;
+  transition: color .25s ease;
 }
-.section-head .more:hover {
-  transform: translateX(4px);
-  color: var(--ich-brown-dark);
+.section-head .more:hover { color: var(--cinnabar); }
+
+/* ---------- 旧版卡片 ---------- */
+.ich-card {
+  display: block;
+  background: var(--paper-50);
+  border: 1px solid var(--line-soft);
+  border-radius: 2px;
+  overflow: hidden;
+  transition: box-shadow .5s var(--ease-out), transform .5s var(--ease-out), border-color .5s;
+}
+.ich-card:hover {
+  box-shadow: 0 18px 40px rgba(18, 23, 26, .09);
+  transform: translateY(-3px);
+  border-color: var(--line-gold);
+}
+.ich-card .cover-wrap { overflow: hidden; background: var(--paper-200); }
+.ich-card .cover-wrap img { transition: transform .9s var(--ease-out); display: block; width: 100%; }
+.ich-card:hover .cover-wrap img { transform: scale(1.045); }
+
+/* ---------- 旧版标签 ---------- */
+.ich-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 9px;
+  border-radius: 2px;
+  font-size: var(--fs-2xs);
+  letter-spacing: .1em;
+  line-height: 20px;
+  border: 1px solid transparent;
+}
+.ich-tag-red   { background: rgba(165,43,38,.06); color: var(--cinnabar-deep); border-color: rgba(165,43,38,.28); }
+.ich-tag-gold  { background: rgba(168,133,63,.08); color: var(--gold-deep); border-color: var(--line-gold); }
+.ich-tag-muted { background: rgba(27,35,32,.035); color: var(--ink-400); border-color: var(--line-soft); }
+
+/* ---------- 旧版空态 ---------- */
+.empty-hint {
+  text-align: center;
+  padding: var(--sp-12);
+  color: var(--ink-400);
+  font-size: var(--fs-sm);
+  letter-spacing: .08em;
 }
 
-/* 数字滚动 */
-@keyframes count-up {
-  from { opacity: 0; }
-  to { opacity: 1; }
+/* ---------- 旧版入场动画 ---------- */
+.anim-fade-up { animation: ink-rise .8s var(--ease-out) both; }
+
+/* ---------- Element Plus 主题映射：与朱砂/宣纸体系对齐 ---------- */
+/* html:root 提升特异性，确保覆盖按需注入的 element-plus 基础变量 */
+html:root {
+  --el-color-primary:            var(--cinnabar);
+  --el-color-primary-light-3:    #bb4a44;
+  --el-color-primary-light-5:    #cb6f68;
+  --el-color-primary-light-7:    #e0a6a2;
+  --el-color-primary-light-8:    #edc9c6;
+  --el-color-primary-light-9:    var(--cinnabar-wash);
+  --el-color-primary-dark-2:     var(--cinnabar-deep);
+  --el-color-success:            var(--pine-light);
+  --el-color-warning:            #b06f1c;
+  --el-color-danger:             var(--cinnabar);
+  --el-color-error:              var(--cinnabar);
+  --el-color-info:               var(--ink-400);
+  --el-text-color-primary:       var(--ink-800);
+  --el-text-color-regular:       var(--ink-500);
+  --el-text-color-secondary:     var(--ink-400);
+  --el-text-color-placeholder:   var(--ink-300);
+  --el-border-color:             var(--line);
+  --el-border-color-light:       var(--line-soft);
+  --el-border-color-lighter:     var(--line-soft);
+  --el-fill-color-blank:         var(--paper-50);
+  --el-bg-color:                 var(--paper-50);
+  --el-bg-color-overlay:         var(--paper-50);
+  --el-border-radius-base:       2px;
+  --el-border-radius-small:      2px;
+  --el-font-family:              var(--font-sans);
+  --el-font-size-base:           14px;
+  --el-box-shadow-light:         0 8px 26px rgba(18, 23, 26, .09);
+  --el-mask-color:               rgba(245, 237, 221, .8);
 }
+
+/* ---------- Element Plus 覆盖：让表单融入纸面 ---------- */
+.el-input__wrapper,
+.el-textarea__inner {
+  background-color: rgba(252, 248, 240, .72);
+  box-shadow: 0 0 0 1px var(--line) inset;
+  border-radius: 2px;
+  transition: box-shadow .3s var(--ease-out), background-color .3s;
+}
+.el-input__wrapper:hover,
+.el-textarea__inner:hover { box-shadow: 0 0 0 1px var(--ink-300) inset; }
+.el-input__wrapper.is-focus,
+.el-textarea__inner:focus { box-shadow: 0 0 0 1px var(--cinnabar) inset !important; background: var(--paper-50); }
+.el-input__inner { color: var(--ink-800); }
+.el-input__inner::placeholder { color: var(--ink-300); }
+
+.el-button {
+  border-radius: 2px;
+  letter-spacing: .08em;
+  transition: all .3s var(--ease-out);
+}
+.el-button--primary {
+  --el-button-bg-color: var(--cinnabar);
+  --el-button-border-color: var(--cinnabar);
+  --el-button-hover-bg-color: var(--cinnabar-deep);
+  --el-button-hover-border-color: var(--cinnabar-deep);
+  --el-button-active-bg-color: var(--cinnabar-deep);
+  --el-button-active-border-color: var(--cinnabar-deep);
+}
+.el-pagination.is-background .el-pager li.is-active {
+  background-color: var(--cinnabar);
+}
+.el-pagination.is-background .el-pager li { border-radius: 2px; }
+.el-breadcrumb__inner, .el-breadcrumb__inner a { font-weight: 400; color: var(--ink-400); }
+.el-breadcrumb__item:last-child .el-breadcrumb__inner { color: var(--ink-700); }
+
+/* ---------- 下拉面板：纸面样式 ---------- */
+.paper-popper.el-popper {
+  border: 1px solid var(--line-gold);
+  border-radius: 2px;
+  background: var(--paper-50);
+  box-shadow: 0 14px 40px rgba(18, 23, 26, .12);
+}
+.paper-popper .el-popper__arrow::before {
+  border-color: var(--line-gold);
+  background: var(--paper-50);
+}
+.paper-popper .el-select-dropdown__item {
+  font-size: var(--fs-sm);
+  letter-spacing: .04em;
+  color: var(--ink-600);
+  height: 36px;
+  line-height: 36px;
+}
+.paper-popper .el-select-dropdown__item.is-hovering { background: rgba(168, 133, 63, .1); }
+.paper-popper .el-select-dropdown__item.is-selected { color: var(--cinnabar); font-weight: 600; }
+
+/* ---------- 全局过渡 ---------- */
+.fade-enter-active, .fade-leave-active { transition: opacity .3s ease; }
+.fade-enter-from, .fade-leave-to { opacity: 0; }
+
+
+
+

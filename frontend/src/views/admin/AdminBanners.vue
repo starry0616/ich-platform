@@ -1,54 +1,49 @@
 <template>
-  <div>
-    <el-card shadow="never">
-      <template #header>
-        <div class="head">
-          <b>轮播图管理</b>
-          <el-button type="primary" @click="openEdit()">新增轮播图</el-button>
-        </div>
-      </template>
-      <el-table :data="items" v-loading="loading" empty-text="暂无数据">
-        <el-table-column label="ID" width="70" prop="id" />
-        <el-table-column label="图片" width="160">
-          <template #default="{ row }">
-            <el-image :src="resolveUrl(row.imageUrl)" fit="cover" class="thumb" :preview-src-list="[resolveUrl(row.imageUrl)]">
-              <template #error><div class="img-ph"><el-icon><Picture /></el-icon></div></template>
-            </el-image>
-          </template>
-        </el-table-column>
-        <el-table-column label="标题" min-width="150" prop="title" />
-        <el-table-column label="链接" min-width="160" prop="linkUrl" show-overflow-tooltip />
-        <el-table-column label="排序" width="80" prop="sortNo" />
-        <el-table-column label="状态" width="90">
-          <template #default="{ row }">
-            <el-tag size="small" :type="row.status === 1 ? 'success' : 'info'">{{ row.status === 1 ? '启用' : '停用' }}</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" width="160" fixed="right">
-          <template #default="{ row }">
-            <el-button size="small" @click="openEdit(row)">编辑</el-button>
-            <el-button size="small" type="danger" text @click="remove(row)">删除</el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-      <div class="pager">
-        <el-pagination
-          v-model:current-page="query.page"
-          :page-size="query.size"
-          :total="total"
-          layout="prev, pager, next, total"
-          @current-change="load()"
-        />
-      </div>
-    </el-card>
+  <AdminRegister
+    title="首页展位"
+    note="展位按排序依次出现在首页长卷首屏；停用后前台立即隐藏，删除后不可恢复。"
+  >
+    <template #stats>
+      <div class="reg__stat"><b>{{ total }}</b><span>{{ statLabel }}</span></div>
+    </template>
+    <template #actions>
+      <el-button type="primary" @click="openEdit()">新增展位</el-button>
+    </template>
 
-    <el-dialog v-model="dialogVisible" :title="form.id ? '编辑轮播图' : '新增轮播图'" width="560px">
+    <AdminTabs v-model="query.status" :tabs="statusTabs" @change="load(1)" />
+
+    <div v-if="items.length" class="slots">
+      <article v-for="(row, idx) in items" :key="row.id" class="slot">
+        <span class="slot__no">{{ pad((query.page - 1) * query.size + idx + 1) }}</span>
+        <div class="slot__thumb">
+          <img v-if="!shouldUsePlaceholder(bannerSrc(row))" :src="bannerSrc(row)" alt="" />
+          <div v-else class="slot__blank"><el-icon><Picture /></el-icon></div>
+        </div>
+        <div class="slot__body">
+          <div class="slot__title">{{ row.title }}</div>
+          <div v-if="row.subtitle" class="slot__sub">{{ row.subtitle }}</div>
+          <div class="slot__link">{{ row.linkUrl || '未设置跳转' }}</div>
+        </div>
+        <AdminMark :tone="row.status === 1 ? 'ok' : 'off'" :label="row.status === 1 ? '启用中' : '已停用'" />
+        <div class="reg__acts">
+          <el-button link @click="openEdit(row)">编辑</el-button>
+          <el-button link class="is-danger" @click="remove(row)">删除</el-button>
+        </div>
+      </article>
+    </div>
+    <AdminEmpty v-else-if="!loading" title="尚无展位" text="新增展位后，首页长卷首屏会按排序展示这些画面。">
+      <el-button type="primary" plain @click="openEdit()">新增展位</el-button>
+    </AdminEmpty>
+
+    <AdminPager :page="query.page" :size="query.size" :total="total" @change="load" />
+
+    <el-drawer v-model="drawerVisible" :title="form.id ? '编辑展位' : '新增展位'" size="560px" class="reg-drawer" :close-on-click-modal="false">
       <el-form :model="form" label-width="90px">
         <el-form-item label="标题" required>
-          <el-input v-model="form.title" placeholder="请输入标题" />
+          <el-input v-model="form.title" placeholder="请输入标题" maxlength="60" />
         </el-form-item>
         <el-form-item label="副标题">
-          <el-input v-model="form.subtitle" placeholder="可选" />
+          <el-input v-model="form.subtitle" placeholder="可选" maxlength="120" />
         </el-form-item>
         <el-form-item label="图片地址" required>
           <el-input v-model="form.imageUrl" placeholder="请输入图片 URL 或 /uploads/xxx.jpg" />
@@ -58,37 +53,56 @@
         </el-form-item>
         <el-form-item label="排序">
           <el-input-number v-model="form.sortNo" :min="0" />
+          <span class="reg__sub" style="margin-left: 12px;">数字越小越靠前</span>
         </el-form-item>
         <el-form-item label="状态">
           <el-switch v-model="form.status" :active-value="1" :inactive-value="0" active-text="启用" inactive-text="停用" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="dialogVisible = false">取消</el-button>
+        <el-button @click="drawerVisible = false">取消</el-button>
         <el-button type="primary" @click="save">保存</el-button>
       </template>
-    </el-dialog>
-  </div>
+    </el-drawer>
+  </AdminRegister>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getAdminBannerList, createBanner, updateBanner, deleteBanner } from '@/api/admin'
 import { resolveUrl } from '@/utils/format'
+import { shouldUsePlaceholder } from '@/utils/placeholder'
+import { resolveBannerImage } from '@/utils/realImages'
 
 const items = ref([])
 const total = ref(0)
 const loading = ref(false)
-const query = reactive({ page: 1, size: 10 })
-const dialogVisible = ref(false)
+const query = reactive({ page: 1, size: 10, status: undefined })
+const drawerVisible = ref(false)
 const form = reactive({ id: null, title: '', subtitle: '', imageUrl: '', linkUrl: '', sortNo: 0, status: 1 })
+
+const statLabel = computed(() => (query.status === undefined ? '全部展位' : query.status === 1 ? '启用中' : '已停用'))
+const statusTabs = computed(() => [
+  { label: '全部', value: undefined },
+  { label: '启用中', value: 1 },
+  { label: '已停用', value: 0 }
+])
+
+function pad(n) {
+  return String(n).padStart(2, '0')
+}
+function bannerSrc(row) {
+  return resolveUrl(resolveBannerImage(row))
+}
 
 async function load(page) {
   if (page) query.page = page
   loading.value = true
   try {
-    const res = await getAdminBannerList({ page: query.page, size: query.size })
+    const params = { pageNum: query.page, pageSize: query.size }
+    if (query.status !== undefined && query.status !== '') params.status = query.status
+    const res = await getAdminBannerList(params)
     const d = res.data || {}
     items.value = d.records || []
     total.value = d.total || 0
@@ -105,7 +119,7 @@ function openEdit(row) {
   } else {
     Object.assign(form, { id: null, title: '', subtitle: '', imageUrl: '', linkUrl: '', sortNo: 0, status: 1 })
   }
-  dialogVisible.value = true
+  drawerVisible.value = true
 }
 
 async function save() {
@@ -119,8 +133,8 @@ async function save() {
     } else {
       await createBanner({ ...form })
     }
-    ElMessage.success('保存成功')
-    dialogVisible.value = false
+    ElMessage.success('已保存')
+    drawerVisible.value = false
     load()
   } catch (e) {
     ElMessage.error(e.message)
@@ -129,7 +143,7 @@ async function save() {
 
 async function remove(row) {
   try {
-    await ElMessageBox.confirm(`确认删除轮播图「${row.title}」？`, '删除确认', { type: 'warning' })
+    await ElMessageBox.confirm(`确认删除展位「${row.title}」？`, '删除确认', { type: 'warning' })
     await deleteBanner(row.id)
     ElMessage.success('已删除')
     load()
@@ -143,28 +157,5 @@ onMounted(() => load(1))
 </script>
 
 <style scoped>
-.head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.thumb {
-  width: 140px;
-  height: 60px;
-  border-radius: 4px;
-}
-.img-ph {
-  width: 140px;
-  height: 60px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #f0ece4;
-  color: #c9b79c;
-}
-.pager {
-  display: flex;
-  justify-content: center;
-  margin-top: 16px;
-}
+.slot__blank { display: grid; place-items: center; width: 100%; height: 100%; color: var(--ink-300); font-size: 22px; }
 </style>
