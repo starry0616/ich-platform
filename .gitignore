@@ -41,3 +41,29 @@ preview/
 .idea/
 .vscode/
 *.iml
+# ===== 本地构建缓存/临时产物（不入库）=====
+.tmp-build/
+frontend/.esbuild-tmp/
+frontend/.tmp-build/
+frontend/src/auto-imports.d.ts
+frontend/src/components.d.ts
+
+# ===== 本地评审与备份目录（不入库）=====
+.review/
+backup/
+docs/第九轮-备份/
+
+# ===== 运行期上传：仅保留演示素材（demo/real/article 与 b*.jpg、p*.jpg）=====
+backend/uploads/20261204/
+backend/uploads/.cover-brief.md
+# ===== 第三方模板与参考资料（本地保留，不入库）=====
+/模板/
+/参考文献/
+
+# ===== 论文/答辩二进制交付物（本地保留，不入库）=====
+论文格式模板修订交付/*.docx
+论文格式模板修订交付/*.pdf
+论文第二轮修订交付/*.docx
+docs/毕业答辩材料/*.pptx
+docs/毕业答辩材料/*.docx
+docs/毕业答辩材料/*.png
